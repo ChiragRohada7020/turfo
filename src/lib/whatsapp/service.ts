@@ -300,7 +300,10 @@ ${booking.courtName ? `🏸 *Court:* ${booking.courtName}\n` : ""}
 🚫 *Cancelled by:* ${booking.cancelledBy}
 ${booking.reason ? `📝 *Reason:* ${booking.reason}\n` : ""}
 
-You can book another slot anytime.
+⚠️ *Note:* You cannot book for 24 hours after cancelling.
+📉 *CIBIL score:* -50 points
+🎁 *Reward points:* -5 points
+You can book another slot after 24 hours.
 🌐 *Website:* https://strikora.in
 `.trim()
 

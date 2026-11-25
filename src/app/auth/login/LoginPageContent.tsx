@@ -39,6 +39,18 @@ export default function LoginPageContent() {
     onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   })
 
+  useEffect(() => {
+    if (step !== "otp") return
+    if (!("credentials" in navigator)) return
+    const ac = new AbortController()
+    ;(navigator as any).credentials.get({ otp: { transport: ["sms"] }, signal: ac.signal } as any)
+      .then((otp: any) => {
+        if (otp?.code) setOtp(otp.code)
+      })
+      .catch(() => {})
+    return () => ac.abort()
+  }, [step])
+
   const handleSendOtp = async () => {
     if (!phone || phone.length < 10) {
       toast({ title: "Error", description: "Enter a valid phone number", variant: "destructive" })
@@ -165,7 +177,7 @@ export default function LoginPageContent() {
                 <h1 className="text-2xl font-black tracking-tight mb-6 text-black">Verify OTP</h1>
                 <div className="space-y-2 mb-4">
                   <Label htmlFor="otp" className="text-slate-700 font-semibold">OTP Code</Label>
-                  <Input id="otp" placeholder="Enter OTP" value={otp} onChange={(e) => setOtp(e.target.value)} className="bg-white border-slate-200 text-slate-900 text-center text-2xl tracking-widest" />
+                  <Input id="otp" placeholder="Enter OTP" value={otp} onChange={(e) => setOtp(e.target.value)} autoComplete="one-time-code" inputMode="numeric" className="bg-white border-slate-200 text-slate-900 text-center text-2xl tracking-widest" />
                 </div>
                 <Button className="w-full h-12 bg-orange-500 font-bold text-white" onClick={handleVerifyOtp} disabled={isLoading}>
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Verify

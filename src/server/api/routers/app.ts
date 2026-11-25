@@ -1562,6 +1562,21 @@ export const appRouter = createTRPCRouter({
                 reason: input.reason || undefined,
               }).catch((err) => console.error("[WhatsApp] Owner cancellation failed:", err.message))
             }
+
+            // WhatsApp to player
+            if (player?.phone && facility) {
+              await sendBookingCancellationToPlayer(player.phone, {
+                facilityName: facility.name,
+                courtName: null,
+                startTime: booking.startTime,
+                endTime: booking.endTime,
+                totalPrice: Number(booking.totalPrice || 0),
+                duration: booking.duration,
+                bookingId: booking.id,
+                cancelledBy: "Player",
+                reason: input.reason || undefined,
+              }).catch((err) => console.error("[WhatsApp] Player cancellation failed:", err.message))
+            }
           }
         } catch (e) {
           console.error("Failed to send cancellation notifications:", e)

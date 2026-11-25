@@ -78,7 +78,7 @@ export const metadata: Metadata = {
     icon: "/favicon.ico",
     apple: "/apple-touch-icon.png",
   },
-  manifest: "/site.webmanifest",
+  manifest: "/site.webmanifest?v=3",
 }
 
 export const viewport: Viewport = {
@@ -115,6 +115,9 @@ export default function RootLayout({
             }),
           }}
         />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="theme-color" content="#0B1020" />
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground">
         <Providers>
