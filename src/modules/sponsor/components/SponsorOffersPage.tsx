@@ -153,6 +153,7 @@ export default function SponsorOffersPage() {
                     <div className="space-y-2">
                       <Label className="text-slate-300">Description</Label>
                       <Textarea value={newOffer.description} onChange={(e) => setNewOffer({ ...newOffer, description: e.target.value })} placeholder="Describe your offer" className="bg-[#182238] border-white/10 text-white focus:border-orange-400 min-h-[80px]" />
+                      <p className="text-xs text-slate-500">{(newOffer.description || "").trim().split(/\s+/).filter(Boolean).length}/30 words</p>
                     </div>
                     <div className="space-y-2">
                       <Label className="text-slate-300">Terms & Conditions</Label>
@@ -239,7 +240,7 @@ export default function SponsorOffersPage() {
                     <Button variant="outline" className="border-white/10 text-white hover:bg-white/5" onClick={() => setCreateOpen(false)}>Cancel</Button>
                     <Button
                       className="bg-orange-400 font-bold text-black hover:bg-orange-300 px-6"
-                      disabled={createOffer.isPending || !newOffer.code || !newOffer.title}
+                      disabled={createOffer.isPending || !newOffer.code || !newOffer.title || (newOffer.description || "").trim().split(/\s+/).filter(Boolean).length > 30}
                       onClick={() =>
                         createOffer.mutate({
                           sponsorId: sponsor?.id,

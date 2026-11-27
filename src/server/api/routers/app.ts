@@ -2632,7 +2632,7 @@ payments: createTRPCRouter({
         sponsorId: z.string().optional(),
         code: z.string().min(3).max(20),
         title: z.string().min(1),
-        description: z.string().optional(),
+        description: z.string().optional().refine((v) => !v || v.trim().split(/\s+/).filter(Boolean).length <= 30, { message: "Description must be under 30 words" }),
         discountType: z.enum(["PERCENTAGE", "FIXED"]).default("PERCENTAGE"),
         discountValue: z.number().min(0),
         minBookingAmount: z.number().min(0).default(0),

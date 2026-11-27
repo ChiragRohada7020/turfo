@@ -311,7 +311,7 @@ export default function SponsorDashboardPage() {
                     <Button variant="outline" className="border-white/10 text-white hover:bg-white/5" onClick={() => setCreateOpen(false)}>Cancel</Button>
                     <Button
                       className="bg-orange-400 font-bold text-black hover:bg-orange-300 px-6"
-                      disabled={createOffer.isPending || !newOffer.code || !newOffer.title}
+                      disabled={createOffer.isPending || !newOffer.code || !newOffer.title || (newOffer.description || "").trim().split(/\s+/).filter(Boolean).length > 30}
                       onClick={() =>
                         createOffer.mutate({
                           sponsorId: sponsor?.id,
