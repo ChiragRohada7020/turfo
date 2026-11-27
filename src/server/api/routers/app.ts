@@ -1416,7 +1416,7 @@ export const appRouter = createTRPCRouter({
 
         const maxDuration = Math.floor((maxEndDate.getTime() - now.getTime()) / 60000)
         if (maxDuration <= 0) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "No available time for walk-in booking" })
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Slots not available" })
         }
         if (input.durationMinutes > maxDuration) {
           throw new TRPCError({ code: "BAD_REQUEST", message: `Maximum available duration is ${maxDuration} minutes` })
