@@ -27,6 +27,7 @@ export type NavItem = {
 export const PLAYER_NAV: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "Book a Game", href: "/search", icon: CalendarDays },
+  { name: "Book at Venue", href: "/book-at-venue", icon: MapPin },
   { name: "My Bookings", href: "/dashboard/bookings", icon: Ticket },
   { name: "Open Games", href: "/dashboard/open-games", icon: Users },
   { name: "Offers & Rewards", href: "/offers", icon: Gift },
