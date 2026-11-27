@@ -45,13 +45,6 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid credentials")
         }
 
-        // Owner accounts require admin approval before they can log in
-        if (user.role === "OWNER" && !user.isVerified) {
-          throw new Error(
-            "Your owner account is pending admin verification. Please wait for approval before signing in."
-          )
-        }
-
         return {
           id: user.id,
           email: user.email,
@@ -75,11 +68,10 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.phone || !credentials?.otp) throw new Error("Invalid credentials")
+        const digits = credentials.phone.replace(/\D/g, "")
         const normalizedPhone = credentials.phone.startsWith("+91")
           ? credentials.phone
-          : credentials.phone.startsWith("91")
-          ? `+${credentials.phone}`
-          : `+91${credentials.phone.replace(/\D/g, "").slice(-10)}`
+          : `+91${digits.slice(-10)}`
         const otp = credentials.otp.trim()
 
         const isRegistration = !!credentials.name
@@ -100,9 +92,6 @@ export const authOptions: NextAuthOptions = {
           const roleFilter = credentials.role ? (credentials.role as any) : undefined
           const user = await authPrisma.user.findFirst({ where: { phone: normalizedPhone, ...(roleFilter && { role: roleFilter }) } })
           if (!user) throw new Error("NEW_USER")
-          if (user.role === "OWNER" && !user.isVerified) {
-            throw new Error("Your owner account is pending admin verification.")
-          }
           return { id: user.id, email: user.email, name: user.name, role: user.role, image: user.avatarUrl }
         }
 
@@ -120,7 +109,7 @@ export const authOptions: NextAuthOptions = {
         const user = await authPrisma.user.create({
           data: {
             name: credentials.name?.trim() || null,
-            email: `${normalizedPhone.replace(/\D/g, "")}@phone.local`,
+            email: `${normalizedPhone.replace(/\D/g, "")}_${userRole.toLowerCase()}@phone.local`,
             passwordHash: await bcrypt.hash(Math.random().toString(36), 12),
             phone: normalizedPhone,
             role: userRole as any,
@@ -136,7 +125,7 @@ export const authOptions: NextAuthOptions = {
           await authPrisma.sponsor.create({
             data: {
               name: credentials.name?.trim() || "Sponsor",
-              contactEmail: user.email || `${normalizedPhone.replace(/\D/g, "")}@phone.local`,
+              contactEmail: user.email || `${normalizedPhone.replace(/\D/g, "")}_${userRole.toLowerCase()}@phone.local`,
               userId: user.id,
               isApproved: false,
               isActive: true,

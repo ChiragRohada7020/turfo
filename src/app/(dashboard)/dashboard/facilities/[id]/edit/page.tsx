@@ -28,7 +28,8 @@ const facilitySchema = z.object({
   address: z.string().min(3, "Address is required"),
   city: z.string().min(2, "City is required"),
   state: z.string().min(2, "State is required"),
-  country: z.string().default("India"),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
   postalCode: z.string().optional(),
   landmark: z.string().optional(),
   sportTypes: z.array(z.string()).min(1, "Select at least one sport"),
@@ -148,7 +149,6 @@ export default function AddFacilityPage() {
     setValue("address", facility.address)
     setValue("city", facility.city)
     setValue("state", facility.state)
-    setValue("country", facility.country)
     setValue("postalCode", facility.postalCode)
     setValue("sportTypes", facility.sportTypes)
     setValue("amenities", facility.amenities)
@@ -414,15 +414,6 @@ export default function AddFacilityPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="country" className="text-slate-300">Country</Label>
-                  <Input
-                    id="country"
-                    placeholder="India"
-                    className="h-10 rounded-xl border border-white/10 bg-[#121b24] text-white placeholder:text-slate-500 focus:border-lime-400/50"
-                    {...register("country")}
-                  />
-                </div>
-                <div className="space-y-2">
                   <Label htmlFor="postalCode" className="text-slate-300">Postal Code</Label>
                   <Input
                     id="postalCode"
@@ -431,6 +422,33 @@ export default function AddFacilityPage() {
                     {...register("postalCode")}
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Button type="button" variant="outline" className="w-full border-white/[0.08] text-white" onClick={() => {
+                  if (!navigator.geolocation) { toast({ title: "Unsupported", description: "Geolocation not supported", variant: "destructive" }); return }
+                  navigator.geolocation.getCurrentPosition(async (pos) => {
+                    const lat = pos.coords.latitude
+                    const lng = pos.coords.longitude
+                    setValue("latitude", lat)
+                    setValue("longitude", lng)
+                    try {
+                      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`, { headers: { "Accept-Language": "en" } })
+                      const data = await res.json()
+                      const a = data?.address || {}
+                      setValue("address", [a.house_number, a.road, a.neighbourhood, a.suburb, a.city_district].filter(Boolean).join(", ") || data?.display_name || "")
+                      const city = (a.city || a.town || a.village || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                      if (city) setValue("city", city)
+                      if (a.state) setValue("state", a.state)
+                      if (a.postcode) setValue("postalCode", a.postcode)
+                      toast({ title: "Location captured", description: "Address auto-filled from your location" })
+                    } catch {
+                      toast({ title: "Location captured", description: "Coordinates saved; address not auto-filled" })
+                    }
+                  }, (err: any) => toast({ title: "Error", description: err?.message || "Could not get location", variant: "destructive" }), { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 })
+                }}>
+                  <MapPin className="h-4 w-4 mr-2" /> Use My Location
+                </Button>
               </div>
 
               <div className="space-y-2">

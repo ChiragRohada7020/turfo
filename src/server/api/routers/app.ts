@@ -231,11 +231,10 @@ export const appRouter = createTRPCRouter({
     verifyRegistrationOTP: publicProcedure
       .input(z.object({ phone: z.string(), otp: z.string() }))
       .mutation(async ({ input }) => {
+        const digits = input.phone.replace(/\D/g, "")
         const normalizedPhone = input.phone.startsWith("+91")
           ? input.phone
-          : input.phone.startsWith("91")
-          ? `+${input.phone}`
-          : `+91${input.phone}`
+          : `+91${digits.slice(-10)}`
 
         // Try WhatsApp OTP first, fall back to SMS
         try {
@@ -252,11 +251,10 @@ export const appRouter = createTRPCRouter({
     verifyPhone: protectedProcedure
       .input(z.object({ phone: z.string(), otp: z.string() }))
       .mutation(async ({ ctx, input }) => {
+        const digits = input.phone.replace(/\D/g, "")
         const normalizedPhone = input.phone.startsWith("+91")
           ? input.phone
-          : input.phone.startsWith("91")
-          ? `+${input.phone}`
-          : `+91${input.phone}`
+          : `+91${digits.slice(-10)}`
 
         // Try WhatsApp OTP first, fall back to SMS
         try {
@@ -277,11 +275,10 @@ export const appRouter = createTRPCRouter({
     sendOTP: protectedProcedure
       .input(z.object({ phone: z.string() }))
       .mutation(async ({ ctx, input }) => {
+        const digits = input.phone.replace(/\D/g, "")
         const normalizedPhone = input.phone.startsWith("+91")
           ? input.phone
-          : input.phone.startsWith("91")
-          ? `+${input.phone}`
-          : `+91${input.phone}`
+          : `+91${digits.slice(-10)}`
 
         // Try WhatsApp first, fall back to SMS
         let otpSent = false
@@ -318,11 +315,10 @@ export const appRouter = createTRPCRouter({
     sendWhatsAppOTP: publicProcedure
       .input(z.object({ phone: z.string() }))
       .mutation(async ({ input }) => {
+        const digits = input.phone.replace(/\D/g, "")
         const normalizedPhone = input.phone.startsWith("+91")
           ? input.phone
-          : input.phone.startsWith("91")
-          ? `+${input.phone}`
-          : `+91${input.phone}`
+          : `+91${digits.slice(-10)}`
 
         const result = await sendWhatsAppOTP(normalizedPhone)
         if (result.type === "error") throw new Error(result.message)
@@ -332,11 +328,10 @@ export const appRouter = createTRPCRouter({
     verifyWhatsAppOTP: publicProcedure
       .input(z.object({ phone: z.string(), otp: z.string() }))
       .mutation(async ({ input }) => {
+        const digits = input.phone.replace(/\D/g, "")
         const normalizedPhone = input.phone.startsWith("+91")
           ? input.phone
-          : input.phone.startsWith("91")
-          ? `+${input.phone}`
-          : `+91${input.phone}`
+          : `+91${digits.slice(-10)}`
 
         await verifyWhatsAppOTP(normalizedPhone, input.otp)
         return { success: true, phone: normalizedPhone }
@@ -360,31 +355,48 @@ export const appRouter = createTRPCRouter({
         })
       )
       .query(async ({ input }) => {
+        const hasCoords = input.latitude != null && input.longitude != null
         const where: Prisma.FacilityWhereInput = {
           isActive: true,
           owner: { isVerified: true },
-          ...(input.city && { city: { equals: input.city.trim(), mode: "insensitive" } }),
+          ...(!hasCoords && input.city && { city: { contains: input.city.trim(), mode: "insensitive" } }),
           ...(input.sportTypes?.length && { sportTypes: { hasSome: input.sportTypes } }),
         }
 
-        // If coordinates provided, add spatial filter (simplified for now)
-        // Full Oracle Spatial implementation would use SDO_NN
+        const radiusKm = input.radiusKm || 50
 
-        const [facilities, total] = await Promise.all([
-          prisma.facility.findMany({
-            where,
-            include: {
-              courts: { where: { isActive: true }, include: { pricingRules: { where: { isActive: true } } } },
-              owner: { select: { id: true, name: true, avatarUrl: true } },
-              pricingRules: { where: { isActive: true } },
-              reviews: { select: { rating: true } },
-            },
-            skip: (input.page - 1) * input.limit,
-            take: input.limit,
-            orderBy: { createdAt: "desc" },
-          }),
-          prisma.facility.count({ where }),
-        ])
+        const allFacilities = await prisma.facility.findMany({
+          where,
+          include: {
+            courts: { where: { isActive: true }, include: { pricingRules: { where: { isActive: true } } } },
+            owner: { select: { id: true, name: true, avatarUrl: true } },
+            pricingRules: { where: { isActive: true } },
+            reviews: { select: { rating: true } },
+          },
+          orderBy: { createdAt: "asc" },
+        })
+
+        let filtered = allFacilities
+        if (hasCoords) {
+          const toRad = (deg: number) => (deg * Math.PI) / 180
+          const R = 6371
+          filtered = allFacilities.filter((f: any) => {
+            if (f.latitude == null || f.longitude == null || (f.latitude === 0 && f.longitude === 0)) {
+              // No coordinates: include if city matches (or no city filter)
+              if (input.city) return (f.city || "").toLowerCase().includes(input.city.trim().toLowerCase())
+              return true
+            }
+            const dLat = toRad(f.latitude - input.latitude!)
+            const dLon = toRad(f.longitude - input.longitude!)
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(input.latitude!)) * Math.cos(toRad(f.latitude)) * Math.sin(dLon / 2) ** 2
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+            return R * c <= radiusKm
+          })
+        }
+
+        const total = filtered.length
+        const start = (input.page - 1) * input.limit
+        const facilities = filtered.slice(start, start + input.limit)
 
         const facilitiesWithAvgRating = facilities.map((f) => {
           const allPricingRules = [
@@ -454,7 +466,6 @@ export const appRouter = createTRPCRouter({
           address: z.string().optional(),
           city: z.string().optional(),
           state: z.string().optional(),
-          country: z.string().min(2).default("India"),
           postalCode: z.string().optional(),
             latitude: z.number().optional(),
            longitude: z.number().optional(),
@@ -509,7 +520,7 @@ export const appRouter = createTRPCRouter({
             address: input.address || owner?.address || "",
             city: input.city || owner?.city || "",
             state: input.state || owner?.state || "",
-            country: input.country,
+            country: "India",
             postalCode: input.postalCode || owner?.postalCode || "",
             latitude: input.latitude ?? owner?.latitude ?? 0,
             longitude: input.longitude ?? owner?.longitude ?? 0,
@@ -576,6 +587,23 @@ export const appRouter = createTRPCRouter({
           }
         }
 
+        // Auto-create a blog post for SEO
+        try {
+          const slug = facility.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + facility.id.slice(-6)
+          await prisma.blogPost.create({
+            data: {
+              slug,
+              title: `${facility.name} - Book ${facility.sportTypes.join(", ")} in ${facility.city || "India"}`,
+              description: facility.description || `Book ${facility.name} in ${facility.city || "India"} on Strikora.`,
+              content: `## ${facility.name}\n\n${facility.description || ""}\n\nLocated in ${facility.city || ""}, ${facility.state || ""}. Book your slot on Strikora.`,
+              image: facility.images?.[0] || null,
+              facilityId: facility.id,
+            },
+          })
+        } catch (e) {
+          console.error("Blog auto-create failed:", e)
+        }
+
         return facility
       }),
 
@@ -592,7 +620,6 @@ export const appRouter = createTRPCRouter({
           address: z.string().optional(),
           city: z.string().optional(),
           state: z.string().optional(),
-          country: z.string().optional(),
           postalCode: z.string().optional(),
            latitude: z.number().optional(),
            longitude: z.number().optional(),
@@ -650,8 +677,7 @@ export const appRouter = createTRPCRouter({
 
     sportTypes: publicProcedure.query(async () => {
       const facilities = await prisma.facility.findMany({
-        where: { isActive: true },
-        select: { sportTypes: true },
+        where: { isActive: true, owner: { isVerified: true } },
       })
       const counts: Record<string, number> = {}
       facilities.forEach((f) => {
@@ -1065,9 +1091,9 @@ export const appRouter = createTRPCRouter({
           if (duration > 60) throw new Error("Maximum booking duration is 1 hour")
         }
 
-        // Prevent booking in the past
-        if (startTime < new Date()) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "Cannot book a time slot in the past" })
+        // Prevent booking in the past (owners can book offline without restriction)
+        if (!isOwnerBooking && startTime < new Date(Date.now() - 30 * 60 * 1000)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Cannot book a time slot more than 30 minutes in the past" })
         }
 
         // Verify court belongs to facility (prevents tampering)
@@ -1356,6 +1382,72 @@ export const appRouter = createTRPCRouter({
         return { booking, totalPrice, platformFee, ownerPayout, pricingRule: applicableRule, paymentLink: null, cfOrderId: null }
       }),
 
+    walkIn: protectedProcedure
+      .input(z.object({
+        facilityId: z.string(),
+        courtId: z.string().optional(),
+        durationMinutes: z.number().min(1).max(240),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const facility = await prisma.facility.findUnique({ where: { id: input.facilityId }, include: { courts: { where: { isActive: true } } } })
+        if (!facility) throw new TRPCError({ code: "NOT_FOUND", message: "Facility not found" })
+
+        const court = input.courtId
+          ? facility.courts.find((c) => c.id === input.courtId)
+          : facility.courts[0]
+        if (!court) throw new TRPCError({ code: "BAD_REQUEST", message: "No court available" })
+
+        // Find next booking for this court
+        const now = new Date()
+        const nextBooking = await prisma.booking.findFirst({
+          where: { courtId: court.id, startTime: { gt: now }, status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] } },
+          orderBy: { startTime: "asc" },
+        })
+
+        const closeTime = facility.closeTime || "22:00"
+        const [ch, cm] = closeTime.split(":").map(Number)
+        const closeMinutes = ch * 60 + cm
+        const nowMinutes = now.getHours() * 60 + now.getMinutes()
+        let maxEndMinutes = closeMinutes
+        if (nextBooking) {
+          const nb = new Date(nextBooking.startTime)
+          maxEndMinutes = Math.min(maxEndMinutes, nb.getHours() * 60 + nb.getMinutes())
+        }
+        if (maxEndMinutes <= nowMinutes) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "No available time for walk-in booking" })
+        }
+        const maxDuration = maxEndMinutes - nowMinutes
+        if (input.durationMinutes > maxDuration) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: `Maximum available duration is ${maxDuration} minutes` })
+        }
+
+        const endTime = new Date(now.getTime() + input.durationMinutes * 60 * 1000)
+
+        // Pricing: proportionate hourly
+        const pricingRule = await prisma.pricingRule.findFirst({
+          where: { courtId: court.id, isActive: true },
+        })
+        const pricePerHour = pricingRule?.pricePerHour || 500
+        const totalPrice = (pricePerHour * input.durationMinutes) / 60
+
+        const booking = await prisma.booking.create({
+          data: {
+            userId: ctx.session.user.id,
+            facilityId: facility.id,
+            courtId: court.id,
+            startTime: now,
+            endTime,
+            duration: input.durationMinutes,
+            totalPrice,
+            status: BookingStatus.CONFIRMED,
+            isWalkIn: true,
+            verificationCode: Math.random().toString(36).substring(2, 8).toUpperCase(),
+          },
+        })
+
+        return { booking, startTime: now, endTime, duration: input.durationMinutes, totalPrice, maxDuration }
+      }),
+
     get: protectedProcedure
       .input(z.object({ id: z.string() }))
       .query(async ({ ctx, input }) => {
@@ -1408,7 +1500,7 @@ export const appRouter = createTRPCRouter({
             },
             skip: (input.page - 1) * input.limit,
             take: input.limit,
-            orderBy: { startTime: "asc" },
+            orderBy: { startTime: "desc" },
           }),
           prisma.booking.count({ where }),
         ])
@@ -1429,7 +1521,7 @@ export const appRouter = createTRPCRouter({
           court: { select: { id: true, name: true } },
           payment: { select: { status: true, amount: true } },
         },
-        orderBy: { startTime: "asc" },
+        orderBy: { startTime: "desc" },
         take: 10,
       })
     }),
@@ -1683,7 +1775,7 @@ export const appRouter = createTRPCRouter({
             court: { select: { id: true, name: true } },
             participants: { include: { user: { select: { id: true, name: true, avatarUrl: true, reliabilityScore: true, noShowCount: true, cibilScore: true } } } },
           },
-          orderBy: { startTime: "asc" },
+          orderBy: { startTime: "desc" },
           skip: (input.page - 1) * input.limit,
           take: input.limit,
         })
@@ -2074,7 +2166,7 @@ export const appRouter = createTRPCRouter({
             },
             skip: (input.page - 1) * input.limit,
             take: input.limit,
-            orderBy: { startTime: "asc" },
+            orderBy: { startTime: "desc" },
           }),
           prisma.booking.count({ where }),
         ])
@@ -2558,6 +2650,28 @@ payments: createTRPCRouter({
         })
       }),
 
+    // Delete offer (sponsor/admin) - blocked if active/unredeemed redemptions exist
+    delete: sponsorProcedure
+      .input(z.object({ offerId: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const offer = await prisma.offer.findUnique({ where: { id: input.offerId }, include: { sponsor: true } })
+        if (!offer) throw new Error("Offer not found")
+        if (offer.sponsor.userId !== ctx.session.user.id && ctx.session.user.role !== "ADMIN") {
+          throw new Error("Access denied")
+        }
+        // Distributed count from campaign recipients
+        const distributedCount = await prisma.campaignRecipient.count({ where: { couponCode: offer.code } })
+        const redeemedCount = await prisma.offerRedemption.count({ where: { offerId: input.offerId, status: "REDEEMED" } })
+
+        if (distributedCount > redeemedCount) {
+          throw new Error("Cannot delete: offer has unredeemed distributed coupons. Wait until all are redeemed.")
+        }
+
+        await prisma.offerRedemption.deleteMany({ where: { offerId: input.offerId } })
+        await prisma.offer.delete({ where: { id: input.offerId } })
+        return { success: true }
+      }),
+
     // List sponsor's offers
     myOffers: sponsorProcedure
       .query(async ({ ctx }) => {
@@ -2571,19 +2685,19 @@ payments: createTRPCRouter({
         const offerCodes = offers.map((o) => o.code)
         
         // Batch queries
-        const [distributedCounts, redemptions] = await Promise.all([
-          prisma.campaignRecipient.groupBy({
-            by: ["couponCode"],
-            where: { couponCode: { in: offerCodes } },
-            _count: { couponCode: true },
-          }),
+        const [redemptions, allRedemptions] = await Promise.all([
           prisma.offerRedemption.findMany({
             where: { offerId: { in: offerIds }, status: "REDEEMED" },
             select: { offerId: true, userId: true },
           }),
+          prisma.offerRedemption.groupBy({
+            by: ["offerId"],
+            where: { offerId: { in: offerIds } },
+            _count: { offerId: true },
+          }),
         ])
         
-        const distributedMap = new Map(distributedCounts.map((d) => [d.couponCode, d._count.couponCode]))
+        const distributedMap = new Map(allRedemptions.map((d) => [d.offerId, d._count.offerId]))
         const redemptionsByOffer = new Map<string, { userIds: Set<string>; count: number }>()
         for (const r of redemptions) {
           if (!redemptionsByOffer.has(r.offerId)) {
@@ -2596,7 +2710,7 @@ payments: createTRPCRouter({
         
         return offers.map((offer: any) => ({
           ...offer,
-          distributedCount: distributedMap.get(offer.code) || 0,
+          distributedCount: distributedMap.get(offer.id) || 0,
           redeemedCount: redemptionsByOffer.get(offer.id)?.count || 0,
           customersGained: redemptionsByOffer.get(offer.id)?.userIds.size || 0,
         }))
@@ -2622,6 +2736,34 @@ payments: createTRPCRouter({
           orderBy: { usedAt: "desc" },
           take: input.limit,
         })
+      }),
+
+    distributedCoupons: sponsorProcedure
+      .input(z.object({ limit: z.number().default(20) }))
+      .query(async ({ ctx, input }) => {
+        const sponsor = await prisma.sponsor.findUnique({ where: { userId: ctx.session.user.id } })
+        if (!sponsor) return []
+        const offers = await prisma.offer.findMany({ where: { sponsorId: sponsor.id }, select: { id: true } })
+        const offerIds = offers.map((o) => o.id)
+        const redemptions = await prisma.offerRedemption.findMany({
+          where: { offerId: { in: offerIds }, status: "ACTIVE" },
+          include: {
+            user: { select: { id: true, name: true, email: true, phone: true } },
+            offer: { select: { id: true, code: true, title: true } },
+          },
+          orderBy: { redeemedAt: "desc" },
+        })
+        // Group by player
+        const grouped = new Map<string, { user: any; count: number; amount: number; offerCodes: string[] }>()
+        for (const r of redemptions) {
+          const uid = r.user.id
+          if (!grouped.has(uid)) grouped.set(uid, { user: r.user, count: 0, amount: 0, offerCodes: [] })
+          const g = grouped.get(uid)!
+          g.count++
+          g.amount += r.discountApplied || 0
+          if (r.offer?.code && !g.offerCodes.includes(r.offer.code)) g.offerCodes.push(r.offer.code)
+        }
+        return Array.from(grouped.values()).slice(0, input.limit)
       }),
 
     // Admin: list all offers
@@ -2654,13 +2796,15 @@ payments: createTRPCRouter({
   received: protectedProcedure
     .query(async ({ ctx }) => {
       const now = new Date()
+      console.log("DEBUG received userId", ctx.session.user.id, "now", now.toISOString())
       const cached = await prisma.offerRecommendation.findUnique({ where: { userId: ctx.session.user.id } })
-      if (cached && cached.expiresAt > now) {
+      if (cached && cached.expiresAt > now && cached.offerIds.length > 0) {
         const cachedOffers = await prisma.offer.findMany({
           where: { id: { in: cached.offerIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
           include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
         })
-        return cachedOffers.filter((o: any) => o.usedCount < o.maxUses && o.sponsor.spentBudget < o.sponsor.budget)
+        const filtered = cachedOffers.filter((o: any) => o.usedCount < o.maxUses && o.sponsor.spentBudget < o.sponsor.budget)
+        if (filtered.length > 0) return filtered
       }
 
       const recipients = await prisma.campaignRecipient.findMany({
@@ -2668,11 +2812,14 @@ payments: createTRPCRouter({
         select: { couponCode: true, isHoldout: true },
       })
       const codes = recipients.filter((r) => !r.isHoldout).map((r) => r.couponCode)
+      console.log("DEBUG codes", codes.length, "recipients", recipients.length)
       if (codes.length === 0) {
         // Fallback: show offers that have been assigned to this user via redemptions
         const userRedemptions = await prisma.offerRedemption.findMany({ where: { userId: ctx.session.user.id, status: "ACTIVE" }, select: { offerId: true } })
         const assignedOfferIds = userRedemptions.map((r) => r.offerId)
+        console.log("DEBUG redemptions", userRedemptions.length, "assigned", assignedOfferIds.length)
         if (assignedOfferIds.length === 0) return []
+        console.log("DEBUG received assignedOfferIds", assignedOfferIds)
         const assignedOffers = await prisma.offer.findMany({
           where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
           include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
@@ -2690,6 +2837,19 @@ payments: createTRPCRouter({
         },
         include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
       })
+
+      // Also include sponsor offers assigned via redemptions (MCP/manual) so they are not separated
+      const assignedRedemptions = await prisma.offerRedemption.findMany({ where: { userId: ctx.session.user.id, status: "ACTIVE" }, select: { offerId: true } })
+      const assignedOfferIds = Array.from(new Set(assignedRedemptions.map((r) => r.offerId)))
+      if (assignedOfferIds.length > 0) {
+        const assignedOffers = await prisma.offer.findMany({
+          where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
+          include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
+        })
+        for (const ao of assignedOffers) {
+          if (!offers.find((o) => o.id === ao.id)) offers.push(ao)
+        }
+      }
       const offerIds = offers.map((o) => o.id)
       const userRedemptions = await prisma.offerRedemption.groupBy({
         by: ["offerId"],
@@ -2698,6 +2858,20 @@ payments: createTRPCRouter({
       })
       const redemptionMap = new Map(userRedemptions.map((r) => [r.offerId, r._count.offerId]))
       const eligible = offers.filter((o: any) => o.usedCount < o.maxUses && o.sponsor.spentBudget < o.sponsor.budget && (redemptionMap.get(o.id) || 0) < o.maxUsesPerUser)
+
+      // If no eligible campaign offers, fall back to assigned (redemption) offers
+      if (eligible.length === 0) {
+        const userRedemptions = await prisma.offerRedemption.findMany({ where: { userId: ctx.session.user.id, status: "ACTIVE" }, select: { offerId: true } })
+        const assignedOfferIds = Array.from(new Set(userRedemptions.map((r) => r.offerId)))
+        if (assignedOfferIds.length > 0) {
+          const assignedOffers = await prisma.offer.findMany({
+            where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
+            include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
+          })
+          const assignedFiltered = assignedOffers.filter((o: any) => o.usedCount < o.maxUses && o.sponsor.spentBudget < o.sponsor.budget)
+          if (assignedFiltered.length > 0) return assignedFiltered
+        }
+      }
 
       // AI-driven offer decision
       const completedCount = await prisma.booking.count({ where: { userId: ctx.session.user.id, status: BookingStatus.COMPLETED } })
@@ -3948,6 +4122,14 @@ Return ONLY a JSON array of offer IDs to show to this player. Return at most 2 o
 
   tasks: tasksRouter,
   admin: adminRouter,
+  blogs: createTRPCRouter({
+    list: publicProcedure.query(async () => {
+      return prisma.blogPost.findMany({ orderBy: { createdAt: "desc" } })
+    }),
+    getBySlug: publicProcedure.input(z.object({ slug: z.string() })).query(async ({ input }) => {
+      return prisma.blogPost.findUnique({ where: { slug: input.slug } })
+    }),
+  }),
 })
 
 export type AppRouter = typeof appRouter

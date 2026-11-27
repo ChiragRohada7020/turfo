@@ -45,6 +45,7 @@ const filters = [
   { label: "Pending", value: "CONFIRMED" },
   { label: "Completed", value: "COMPLETED" },
   { label: "Cancelled", value: "CANCELLED" },
+  { label: "No Show", value: "NO_SHOW" },
 ]
 
 export default function BookingsPage() {

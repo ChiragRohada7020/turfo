@@ -133,7 +133,7 @@ export default function FacilitiesPage() {
             {facilities.map((facility: any) => (
                <Card key={facility.id} onClick={() => { window.location.href = "/facility/" + facility.id }} className="bg-[#131C2E] border-white/10 overflow-hidden hover:border-orange-400/30 transition-colors cursor-pointer">
                 <div className="relative h-40 overflow-hidden bg-[#1a3027]">
-                  <Image src={facility.images?.[0] || "/placeholder.svg"} alt={facility.name} fill sizes="300px" className="object-cover" />
+                  <img src={facility.images?.[0] || "/placeholder.svg"} alt={facility.name} className="absolute inset-0 h-full w-full object-cover" />
                   <div className="absolute top-2 right-2 flex gap-1">
                     <Badge className={facility.isActive ? "bg-green-500/15 text-green-300 border-green-500/30" : "bg-red-500/15 text-red-300 border-red-500/30"}>
                       {facility.isActive ? "Active" : "Inactive"}

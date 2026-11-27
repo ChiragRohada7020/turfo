@@ -222,16 +222,14 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                 <>
               {/* Image Gallery */}
               <div className="relative group rounded-2xl overflow-hidden border border-white/10 bg-[#080f15]">
-                <div className="relative h-[420px] w-full">
+                <div className="relative h-[420px] w-full" onTouchStart={(e) => { (window as any)._touchStartX = e.touches[0].clientX }} onTouchEnd={(e) => { const sx = (window as any)._touchStartX; const ex = e.changedTouches[0].clientX; if (sx == null) return; const dx = ex - sx; if (Math.abs(dx) > 50) { if (dx < 0) setActiveImageIndex((i) => (i === images.length - 1 ? 0 : i + 1)); else setActiveImageIndex((i) => (i === 0 ? images.length - 1 : i - 1)); } (window as any)._touchStartX = null; }}>
                   {images.length > 0 ? (
                     <>
-                      <Image
+                      <img
+                        key={activeImageIndex}
                         src={images[activeImageIndex]}
                         alt={facility.name}
-                        fill
-                        className="object-cover"
-                        priority
-                        sizes="(max-width: 1024px) 100vw, 560px"
+                        className="absolute inset-0 h-full w-full object-cover"
                       />
                       <div className="absolute bottom-4 right-4 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur text-xs font-medium text-white">
                         {activeImageIndex + 1} / {images.length}
@@ -240,14 +238,14 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                         <>
                           <button
                             onClick={() => setActiveImageIndex((i) => (i === 0 ? images.length - 1 : i - 1))}
-                            className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-2 bg-black/60 backdrop-blur rounded-full hover:bg-black/80"
+                            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-3 bg-black/70 backdrop-blur rounded-full hover:bg-black/90"
                             aria-label="Previous"
                           >
                             <ChevronLeft className="w-5 h-5" />
                           </button>
                           <button
                             onClick={() => setActiveImageIndex((i) => (i === images.length - 1 ? 0 : i + 1))}
-                            className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-2 bg-black/60 backdrop-blur rounded-full hover:bg-black/80"
+                            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-3 bg-black/70 backdrop-blur rounded-full hover:bg-black/90"
                             aria-label="Next"
                           >
                             <ChevronRight className="w-5 h-5" />
@@ -272,7 +270,7 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                           i === activeImageIndex ? "border-lime-400" : "border-white/10"
                         )}
                       >
-                        <Image src={images[i]} alt="" fill className="object-cover" sizes="48px" />
+                        <img src={images[i]} alt="" className="absolute inset-0 h-full w-full object-cover" />
                       </button>
                     ))}
                   </div>
@@ -504,8 +502,17 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
            const isInRange = selectedSlot?.start && selectedSlot?.end && effectiveTimeMins > toSlotMins(selectedSlot.start) && effectiveTimeMins < toSlotMins(selectedSlot.end, true)
            const isBooked = !availability?.slots?.some((s: any) => toSlotMins(s.startTime) <= toSlotMins(time) && toSlotMins(s.endTime, true) > toSlotMins(time)) && !availability?.slots?.some((s: any) => s.startTime === time)
            const isAvailableTime = availability?.slots?.some((s: any) => toSlotMins(s.startTime) <= toSlotMins(time) && toSlotMins(s.endTime, true) > toSlotMins(time)) ?? false
+           const now = new Date()
+           const selected = new Date(selectedDate)
+           const isPastDate = selected.toDateString() !== now.toDateString() ? selected < now : false
+           const [th, tm] = time.split(":").map(Number)
+           const slotMins = th * 60 + tm
+           const nowMins = now.getHours() * 60 + now.getMinutes()
+           // Overnight: if a start is selected and time < start, it's next day -> not past
+           const isOvernightEnd = !!selectedSlot?.start && toSlotMins(time) < toSlotMins(selectedSlot.start)
+           const isPast = isPastDate || (!isOvernightEnd && selected.toDateString() === now.toDateString() && slotMins < nowMins - 15)
            const canSelectAsStart = !selectedSlot?.start || selectedSlot.start === time
-           const canSelectAsEnd = selectedSlot?.start && effectiveTimeMins > toSlotMins(selectedSlot.start)
+           const canSelectAsEnd = selectedSlot?.start && effectiveTimeMins >= toSlotMins(selectedSlot.start) + 30
            const isInBookedRange = !availability?.slots?.some((s: any) => toSlotMins(s.startTime) <= toSlotMins(time) && toSlotMins(s.endTime, true) > toSlotMins(time))
            let wouldOverlapBooked = false
            if (selectedSlot?.start && toSlotMins(time, true) > toSlotMins(selectedSlot.start)) {
@@ -522,6 +529,7 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
              }
            }
            let bgClass = "border-white/10 text-white hover:border-lime-400/50 active:bg-white/5"
+
            if (isStartSelected || isEndSelected) bgClass = "bg-lime-400 border-lime-400 text-[#070d12] font-bold"
            else if (isInRange) bgClass = "bg-lime-400/20 border-lime-400/30 text-lime-300"
             else if (selectedSlot?.start && (wouldOverlapBooked || !isAvailableTime)) bgClass = "border-red-500/50 text-red-400 bg-red-500/10 cursor-not-allowed"

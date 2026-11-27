@@ -22,7 +22,8 @@ export default function LoginPageContent() {
 
   const [step, setStep] = useState<"phone" | "otp" | "register">("phone")
   const [phone, setPhone] = useState("")
-  const [role, setRole] = useState("PLAYER")
+  const roleParam = searchParams.get("role")
+  const [role, setRole] = useState(roleParam === "OWNER" ? "OWNER" : roleParam === "SPONSOR" ? "SPONSOR" : roleParam === "ADMIN" ? "ADMIN" : "PLAYER")
   const [otp, setOtp] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [isNewUser, setIsNewUser] = useState(false)
@@ -187,7 +188,7 @@ export default function LoginPageContent() {
 
             {step === "register" && (
               <>
-                <h1 className="text-2xl font-black tracking-tight mb-6">Complete Profile</h1>
+                <h1 className="text-2xl font-black tracking-tight mb-6" style={{ color: "#000" }}>Complete Profile</h1>
                 <div className="space-y-3">
                   <div className="space-y-2">
                     <Label className="text-slate-700 font-semibold">Name</Label>

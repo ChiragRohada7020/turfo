@@ -8,14 +8,21 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { name, email, password, phone, role, phoneVerified, referralCode, city, state } = body
+    const userRole = role === "OWNER" ? Role.OWNER : role === "SPONSOR" ? Role.SPONSOR : Role.PLAYER
 
-    if (!email || !password) {
-      return NextResponse.json({ error: "Email and password are required" }, { status: 400 })
+    if (!password) {
+      return NextResponse.json({ error: "Password is required" }, { status: 400 })
     }
 
-    // Validate email format
+    // Email is optional; generate a unique placeholder if missing
+    let resolvedEmail = email?.trim()
+    if (!resolvedEmail) {
+      const digits = (phone || "").replace(/\D/g, "").slice(-10) || Date.now().toString()
+      resolvedEmail = `${digits}_${userRole.toLowerCase()}@phone.local`
+    }
+    // Validate email format if provided
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(resolvedEmail)) {
       return NextResponse.json({ error: "Invalid email format" }, { status: 400 })
     }
 
@@ -25,8 +32,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate role (only PLAYER or OWNER allowed via registration)
-    const userRole = role === "OWNER" ? Role.OWNER : role === "SPONSOR" ? Role.SPONSOR : Role.PLAYER
-
     const normalizedPhone = phone ? (phone.startsWith("+91") ? phone.trim() : phone.startsWith("91") ? `+${phone.trim()}` : `+91${phone.trim().replace(/\D/g, "").slice(-10)}`) : null
 
     if (normalizedPhone) {
@@ -42,10 +47,15 @@ export async function POST(request: NextRequest) {
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
+      where: { email: resolvedEmail.toLowerCase() },
     })
+    let finalEmail = resolvedEmail.toLowerCase()
     if (existingUser) {
-      return NextResponse.json({ error: "Email already registered" }, { status: 400 })
+      if (finalEmail.endsWith("@phone.local")) {
+        finalEmail = `${finalEmail.split("@")[0]}_${Date.now()}@phone.local`
+      } else {
+        return NextResponse.json({ error: "Email already registered" }, { status: 400 })
+      }
     }
 
     // Players are auto-verified; owners require admin approval before login
@@ -57,7 +67,7 @@ export async function POST(request: NextRequest) {
     const user = await prisma.user.create({
       data: {
         name: name?.trim() || null,
-        email: email.toLowerCase(),
+        email: finalEmail,
         passwordHash,
         phone: normalizedPhone,
         role: userRole,

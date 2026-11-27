@@ -3,9 +3,21 @@ import Image from "next/image"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { BLOGS } from "@/lib/blogs"
+import prisma from "@/lib/prisma"
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const post = BLOGS.find((p) => p.slug === params.slug)
+  const staticPost = BLOGS.find((p) => p.slug === params.slug)
+  const dbPostRaw = staticPost ? null : await prisma.blogPost.findUnique({ where: { slug: params.slug } })
+  const post = staticPost || (dbPostRaw ? {
+    slug: dbPostRaw.slug,
+    title: dbPostRaw.title,
+    description: dbPostRaw.description || "",
+    content: dbPostRaw.content,
+    category: "Facility",
+    image: dbPostRaw.image || "/placeholder.svg",
+    date: dbPostRaw.createdAt.toISOString(),
+    readTime: "3 min read",
+  } : null)
   if (!post) return {}
   return {
     title: `${post.title} | Strikora Blog`,
@@ -21,8 +33,19 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   }
 }
 
-export default function BlogDetailPage({ params }: { params: { slug: string } }) {
-  const post = BLOGS.find((p) => p.slug === params.slug)
+export default async function BlogDetailPage({ params }: { params: { slug: string } }) {
+  const staticPost = BLOGS.find((p) => p.slug === params.slug)
+  const dbPostRaw = staticPost ? null : await prisma.blogPost.findUnique({ where: { slug: params.slug } })
+  const post = staticPost || (dbPostRaw ? {
+    slug: dbPostRaw.slug,
+    title: dbPostRaw.title,
+    description: dbPostRaw.description || "",
+    content: dbPostRaw.content,
+    category: "Facility",
+    image: dbPostRaw.image || "/placeholder.svg",
+    date: dbPostRaw.createdAt.toISOString(),
+    readTime: "3 min read",
+  } : null)
   if (!post) notFound()
 
   return (
@@ -44,7 +67,7 @@ export default function BlogDetailPage({ params }: { params: { slug: string } })
           <span>· {post.readTime}</span>
         </div>
         <h1 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">{post.title}</h1>
-        <p className="mt-4 text-lg text-slate-500">{post.description}</p>
+        <p className="mt-4 text-lg text-slate-500">{(post as any).description}</p>
 
         <div className="relative mt-8 h-64 overflow-hidden rounded-3xl sm:h-80">
           <Image src={post.image} alt={post.title} fill unoptimized className="object-cover" sizes="(max-width: 768px) 100vw, 768px" />

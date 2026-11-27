@@ -23,7 +23,7 @@ const TOOLS = [
   { name: "player.findPlayers", description: "Find players", params: { city: "string", sport: "string" } },
   { name: "player.wallet", description: "Wallet", params: {} },
   { name: "player.notifications.list", description: "List notifications", params: { isRead: "boolean", limit: "number" } },
-  { name: "owner.createFacility", description: "Create facility", params: { name: "string", description: "string", address: "string", city: "string", state: "string", country: "string", postalCode: "string", lat: "number", lng: "number", sportTypes: "array", amenities: "array", images: "array", openTime: "string", closeTime: "string" } },
+  { name: "owner.createFacility", description: "Create facility", params: { name: "string", description: "string", address: "string", city: "string", state: "string", postalCode: "string", lat: "number", lng: "number", sportTypes: "array", amenities: "array", images: "array", openTime: "string", closeTime: "string" } },
   { name: "owner.updateFacility", description: "Update facility", params: { id: "string" } },
   { name: "owner.deleteFacility", description: "Delete facility", params: { id: "string" } },
   { name: "owner.listFacilities", description: "List owner facilities", params: {} },
@@ -105,7 +105,6 @@ async function runTool(tool: string, params: any, req: NextRequest) {
       if (!user || !user.passwordHash) throw new Error("Invalid credentials")
       const ok = await bcrypt.compare(p.password, user.passwordHash)
       if (!ok) throw new Error("Invalid credentials")
-      if (user.role === "OWNER" && !user.isVerified) throw new Error("Owner account pending verification")
       const token = await encode({ token: { id: user.id, role: user.role, email: user.email, name: user.name }, secret: process.env.NEXTAUTH_SECRET!, maxAge: 30 * 24 * 60 * 60 })
       return { token, user: { id: user.id, email: user.email, name: user.name, role: user.role } }
     }
@@ -221,7 +220,6 @@ async function runTool(tool: string, params: any, req: NextRequest) {
         address: p.address,
         city: p.city,
         state: p.state,
-        country: p.country,
         postalCode: p.postalCode,
         latitude: p.lat ?? p.latitude,
         longitude: p.lng ?? p.longitude,
@@ -403,6 +401,26 @@ async function runTool(tool: string, params: any, req: NextRequest) {
           status: "ACTIVE",
         },
       })
+      await prisma.offerRecommendation.deleteMany({ where: { userId: targetUser.id } }).catch(() => {})
+
+      // Send WhatsApp to player with coupon details
+      if (targetUser.phone) {
+        try {
+          const { sendWhatsAppMessage } = await import("@/lib/whatsapp/service")
+          await sendWhatsAppMessage(targetUser.phone, `🎁 *New Coupon Assigned*
+
+*Offer:* ${offer.title}
+*Code:* ${code}
+*Discount:* ${offer.discountValue}${offer.discountType === "PERCENTAGE" ? "%" : " flat"}
+*Valid till:* ${new Date(offer.validTo).toLocaleDateString("en-IN")}
+
+Use this code when booking on Strikora.
+🌐 https://strikora.in`)
+        } catch (e) {
+          console.error("[WhatsApp] Coupon assignment failed:", e)
+        }
+      }
+
       return { verificationCode: code, displayCode: grouped, redemptionId: redemption.id, offerId: offer.id, userId: targetUser.id }
     }
     case "sponsor.activateOffer":

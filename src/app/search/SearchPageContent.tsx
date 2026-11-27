@@ -24,13 +24,6 @@ function getSportCards(facility: any): { sport: string; price: number; courtName
       : (facility.minPrice || 0)
     cards.push({ sport: court.sportType, price: price || 0, courtName: court.name, courtId: court.id })
   })
-  // Fallback to facility sportTypes if no courts
-  if (cards.length === 0 && facility.sportTypes?.length > 0) {
-    const price = facility.minPrice || 0
-    facility.sportTypes.forEach((sport: string) => {
-      cards.push({ sport, price, courtName: facility.name, courtId: "" })
-    })
-  }
   return cards
 }
 
@@ -250,7 +243,7 @@ export default function SearchPageContent() {
                   {sportCards.map((card, idx) => (
                     <div key={idx} onClick={() => { window.location.href = "/facility/" + facility.id }} className="min-w-[280px] shrink-0 group overflow-hidden rounded-2xl border-white/10 bg-[#111a22] transition hover:-translate-y-1 hover:border-orange-400/30 sm:min-w-0 cursor-pointer">
                       <div className="relative h-40 overflow-hidden bg-[#1a3027]">
-                        {facility.images?.[0] ? <Image src={facility.images[0]} alt={facility.name} fill sizes="400px" className="object-cover object-center transition duration-500 group-hover:scale-105" /> : null}
+                        {facility.images?.[0] ? <img src={facility.images[0]} alt={facility.name} className="absolute inset-0 h-full w-full object-cover object-center transition duration-500 group-hover:scale-105" /> : null}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                         <div className="absolute top-2 left-2 px-2 py-1 rounded bg-orange-400 text-black text-xs font-bold">{card.sport.replace(/_/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase()).toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())}</div>
                       </div>

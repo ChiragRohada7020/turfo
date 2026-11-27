@@ -77,7 +77,7 @@ const OFFERS = [
 
 const TOURNAMENTS = [
   {
-    title: "Pachora Turf Cup 2026",
+    title: "National Turf Cup 2026",
     sport: "Football · 5v5",
     date: "5 – 7 Dec",
     teams: "32 Teams",
@@ -88,7 +88,7 @@ const TOURNAMENTS = [
 const TURFS = [
   {
     name: "GreenField Sports Complex",
-    city: "Pachora, Maharashtra",
+    city: "India",
     rating: "4.8",
     reviews: "126 reviews",
     sports: ["Football", "Cricket", "Badminton"],
@@ -97,7 +97,7 @@ const TURFS = [
   },
   {
     name: "Pachora Turf Arena",
-    city: "Pachora, Maharashtra",
+    city: "India",
     rating: "4.7",
     reviews: "89 reviews",
     sports: ["Football", "Cricket"],
@@ -106,7 +106,7 @@ const TURFS = [
   },
   {
     name: "Champion Turf",
-    city: "Pachora, Maharashtra",
+    city: "India",
     rating: "4.6",
     reviews: "64 reviews",
     sports: ["Football", "Pickleball", "Badminton"],
@@ -115,7 +115,7 @@ const TURFS = [
   },
   {
     name: "Elite Sports Arena",
-    city: "Pachora, Maharashtra",
+    city: "India",
     rating: "4.5",
     reviews: "42 reviews",
     sports: ["Football", "Cricket", "Badminton"],
@@ -124,7 +124,7 @@ const TURFS = [
   },
   {
     name: "Sports Hub Pachora",
-    city: "Pachora, Maharashtra",
+    city: "India",
     rating: "4.4",
     reviews: "38 reviews",
     sports: ["Badminton", "Pickleball"],
@@ -229,14 +229,6 @@ export default function HomePageContent() {
               <Search className="h-4 w-4" />
               Search turfs
             </Link>
-            <Link
-              href="/notifications"
-              aria-label="Notifications"
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-[#171A2B]"
-            >
-              <Bell className="h-[18px] w-[18px]" />
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-orange-500 ring-2 ring-white" />
-            </Link>
             <PwaInstallButton />
             <Link
               href="/search"
@@ -278,7 +270,7 @@ export default function HomePageContent() {
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
                   </span>
-                  Now playing in Pachora
+                  Now playing across India
                 </div>
 
                 <h1 className="max-w-[720px] text-[42px] font-black leading-[1.06] tracking-[-0.055em] text-white sm:text-6xl lg:text-[68px]">
@@ -297,17 +289,17 @@ export default function HomePageContent() {
 
                 <div className="mt-8 flex flex-wrap gap-3">
                   <Link
-                    href="/search"
+                    href="/auth/login"
                     className="group inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 text-sm font-extrabold text-white shadow-xl shadow-orange-500/25 transition duration-300 hover:-translate-y-1 hover:bg-orange-400"
                   >
                     Find your turf
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </Link>
                   <Link
-                    href="/tournaments"
+                    href="/auth/login?role=OWNER"
                     className="inline-flex h-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 px-6 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
                   >
-                    Explore tournaments
+                    List Your Turf
                   </Link>
                 </div>
 
@@ -379,7 +371,7 @@ export default function HomePageContent() {
                 <p className="text-xs text-slate-500">Find a venue and get your game started</p>
               </div>
             </div>
-            <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Live in Pachora</span>
+            <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Live across India</span>
           </div>
         </div>
 

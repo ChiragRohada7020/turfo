@@ -56,7 +56,7 @@ export default function OffersPage() {
   const pendingCount = totalRedemptions - redeemedCount
   const redeemedPoints = (myRedemptions || []).filter((r: any) => r.status === "REDEEMED").reduce((sum: number, r: any) => sum + (r.discountApplied || 0), 0)
   const handleUseOffer = async (offer: any) => {
-    const existing = myRedemptions?.find((r: any) => r.offerId === offer.id || r.offer?.id === offer.id)
+    const existing = myRedemptions?.find((r: any) => (r.offerId === offer.id || r.offer?.id === offer.id) && r.status === "ACTIVE") || myRedemptions?.find((r: any) => r.offerId === offer.id || r.offer?.id === offer.id)
     if (existing?.verificationCode) {
       setSelectedOffer({ ...offer, verificationCode: existing.verificationCode })
       return
@@ -186,7 +186,7 @@ export default function OffersPage() {
              </div>
             <div className="flex gap-4 overflow-x-auto pb-2">
               {(displayOffers || []).map((offer: any) => {
-                const redemption = myRedemptions?.find((r: any) => r.offerId === offer.id || r.offer?.id === offer.id)
+                const redemption = myRedemptions?.find((r: any) => (r.offerId === offer.id || r.offer?.id === offer.id) && r.status === "ACTIVE") || myRedemptions?.find((r: any) => r.offerId === offer.id || r.offer?.id === offer.id)
                 const isUsed = redemption?.status === "REDEEMED"
                 const isClaimed = !!redemption
                 return (
@@ -199,8 +199,8 @@ export default function OffersPage() {
                   <CardContent className="p-4">
                     <div>
                     <div className="relative h-32 overflow-hidden rounded-xl border-white/[0.05] bg-[#17271e] flex items-center justify-center">
-                      {offer.sponsorLogo ? (
-                        <img src={offer.sponsorLogo} alt={offer.sponsorName} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                      {offer.imageUrl || offer.sponsorLogo ? (
+                        <img src={offer.imageUrl || offer.sponsorLogo} alt={offer.sponsorName || offer.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                       ) : (
                         <Gift className="h-12 w-12 text-orange-400/40" />
                       )}

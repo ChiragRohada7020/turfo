@@ -64,11 +64,13 @@ export default function SponsorDashboardPage() {
     couponCount: 100,
     validityDays: 30,
     imageUrl: "",
+    terms: "",
   })
 
   const { data: sponsor } = trpc.sponsors.getByUser.useQuery(undefined, { enabled: !!session?.user?.id })
   const { data: offers, isLoading, refetch } = trpc.offers.myOffers.useQuery()
   const { data: recentRedemptions } = trpc.offers.recentRedemptions.useQuery({ limit: 5 })
+  const { data: distributedCoupons } = trpc.offers.distributedCoupons.useQuery({ limit: 10 })
 
   const createOffer = trpc.offers.create.useMutation({
     onSuccess: () => {
@@ -85,6 +87,10 @@ export default function SponsorDashboardPage() {
   const toggleOffer = trpc.offers.update.useMutation({
     onSuccess: () => refetch(),
     onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  })
+  const deleteOffer = trpc.offers.delete.useMutation({
+    onSuccess: () => { toast({ title: "Offer deleted" }); refetch() },
+    onError: (e) => { toast({ title: "Cannot delete", description: e.message, variant: "destructive" }) },
   })
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -222,6 +228,10 @@ export default function SponsorDashboardPage() {
                     <div className="space-y-2">
                       <Label className="text-slate-300">Description</Label>
                       <Textarea value={newOffer.description} onChange={(e) => setNewOffer({ ...newOffer, description: e.target.value })} placeholder="Describe your offer" className="bg-[#182238] border-white/10 text-white focus:border-orange-400 min-h-[80px]" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Terms & Conditions</Label>
+                      <Textarea value={newOffer.terms} onChange={(e) => setNewOffer({ ...newOffer, terms: e.target.value })} placeholder="Add terms and conditions" className="bg-[#182238] border-white/10 text-white focus:border-orange-400 min-h-[80px]" />
                     </div>
                   </div>
 
@@ -457,6 +467,43 @@ export default function SponsorDashboardPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Distributed Coupons */}
+              <Card className="bg-[#131C2E] border-white/10 mt-6">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <Gift className="w-5 h-5 text-orange-400" />
+                      <h3 className="text-sm font-bold">Distributed Coupons</h3>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-slate-300">
+                      <thead>
+                        <tr className="text-[10px] text-slate-500 border-b border-white/5">
+                          <th className="text-left pb-2">Name</th>
+                          <th className="text-left pb-2">Number</th>
+                          <th className="text-center pb-2">Coupons</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                    {(distributedCoupons || []).map((r: any) => (
+                      <tr key={r.user?.id} className="hover:bg-white/5">
+                        <td className="text-sm text-white">{r.user?.name}</td>
+                        <td className="text-sm text-white">{r.user?.phone}</td>
+                        <td className="text-center text-sm font-bold text-orange-400">{r.count}</td>
+                      </tr>
+                    ))}
+                    {(distributedCoupons?.length || 0) === 0 && (
+                      <tr>
+                        <td colSpan={3} className="text-center text-slate-400 text-sm py-8">No distributed coupons yet.</td>
+                      </tr>
+                    )}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
             {/* Right column: tables */}
@@ -546,6 +593,15 @@ export default function SponsorDashboardPage() {
                               onClick={() => toggleOffer.mutate({ offerId: offer.id, isActive: !offer.isActive })}
                             >
                               {offer.isActive ? "Pause" : "Activate"}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-[10px] border-red-500/30 text-red-400 hover:bg-red-500/10"
+                              disabled={deleteOffer.isPending}
+                              onClick={() => { if (confirm("Delete this offer?")) deleteOffer.mutate({ offerId: offer.id }) }}
+                            >
+                              Delete
                             </Button>
                           </div>
                         </div>

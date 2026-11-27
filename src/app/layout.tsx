@@ -118,6 +118,18 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="theme-color" content="#0B1020" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "name": "Strikora",
+            "url": "https://strikora.in",
+            "logo": "https://strikora.in/og-image.png",
+            "description": "Book sports turfs, courts and facilities near you. Join tournaments and earn rewards.",
+            "sameAs": []
+          }) }}
+        />
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground">
         <Providers>

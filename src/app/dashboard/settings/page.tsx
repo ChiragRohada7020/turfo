@@ -225,19 +225,16 @@ export default function SettingsPage() {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-slate-300">City</Label>
-                      <Input
-                        list="settings-city-options"
-                        value={form.city}
-                        onChange={(e) => setForm({ ...form, city: e.target.value })}
-                        placeholder={cityLoading ? "Loading cities..." : "Type or select city"}
-                        disabled={!form.state || cityLoading}
-                        className="bg-white/5 border border-white/10 text-white rounded-xl focus:border-orange-400/50 focus:ring-orange-400/30"
-                      />
-                      <datalist id="settings-city-options">
-                        {cityOptions.map((c) => (
-                          <option key={c} value={c} />
-                        ))}
-                      </datalist>
+                      <Select value={form.city} onValueChange={(v) => setForm({ ...form, city: v })} disabled={!form.state || cityLoading}>
+                        <SelectTrigger className="bg-white/5 border border-white/10 text-white rounded-xl focus:border-orange-400/50 focus:ring-orange-400/30">
+                          <SelectValue placeholder={cityLoading ? "Loading cities..." : "Select city"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {cityOptions.map((c) => (
+                            <SelectItem key={c} value={c}>{c}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -33,9 +33,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "This coupon is not valid" }, { status: 400 })
     }
 
-    // Check if sponsor or admin
+    // Check if sponsor or admin, and sponsor must own the offer
     if (!redemption.offer.sponsor || (session.user.role !== "ADMIN" && session.user.role !== "SPONSOR")) {
       return NextResponse.json({ error: "Access denied" }, { status: 403 })
+    }
+    if (session.user.role === "SPONSOR") {
+      const sponsor = await prisma.sponsor.findUnique({ where: { userId: session.user.id } })
+      if (!sponsor || sponsor.id !== redemption.offer.sponsorId) {
+        return NextResponse.json({ error: "You can only verify coupons for your own offers" }, { status: 403 })
+      }
     }
 
     const validityDays = (redemption.offer as any).validityDays || 30

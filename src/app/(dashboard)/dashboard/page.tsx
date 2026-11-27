@@ -237,7 +237,26 @@ function PlayerDashboard({ session, upcoming, myBooking, isLoading, setQrBooking
   const playerName = session.user?.name || "Player"
   const firstName = playerName.split(" ")[0]
 
-  const { data: facilitiesData, isLoading: isLoadingTurfs } = trpc.facilities.list.useQuery({ limit: 20 })
+  const { data: profile } = trpc.auth.getProfile.useQuery()
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+      },
+      () => {}
+    )
+  }, [])
+
+  const profileCoords = profile?.latitude != null && profile?.longitude != null ? { lat: profile.latitude, lng: profile.longitude } : null
+  const activeCoords = coords || profileCoords
+  const { data: facilitiesData, isLoading: isLoadingTurfs } = trpc.facilities.list.useQuery(
+    activeCoords
+      ? { latitude: activeCoords.lat, longitude: activeCoords.lng, radiusKm: 50, limit: 20 }
+      : { city: profile?.city || undefined, limit: 20 }
+  )
   const allTurfs = facilitiesData?.facilities ?? []
   const nearbyTurfs = []
   const seenOwners = new Set()
@@ -261,7 +280,7 @@ function PlayerDashboard({ session, upcoming, myBooking, isLoading, setQrBooking
               <Activity className="h-4 w-4" /> Dashboard
             </div>
             <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-              Hi {firstName}! <span className="text-orange-400">👋</span>
+              Welcome to {profile?.city || "your city"}! <span className="text-orange-400">👋</span>
             </h1>
           </div>
           <div className="hidden gap-3 sm:flex">
@@ -367,7 +386,7 @@ function PlayerDashboard({ session, upcoming, myBooking, isLoading, setQrBooking
             nearbyTurfs.map((turf: any) => (
             <Card key={turf.id} onClick={() => { window.location.href = "/facility/" + turf.id }} className="shrink-0 group overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition-all duration-300 hover:-translate-y-1 hover:border-orange-400/40 hover:shadow-xl hover:shadow-black/20 cursor-pointer w-[290px]">
               <div className="relative h-48 overflow-hidden bg-[#25344B]">
-                <Image src={turf.images?.[0] || "/placeholder.svg"} alt={turf.name} fill sizes="(max-width: 800px) 100vw" className="object-cover object-center transition duration-500 group-hover:scale-105" />
+                <img src={turf.images?.[0] || "/placeholder.svg"} alt={turf.name} className="absolute inset-0 h-full w-full object-cover object-center transition duration-500 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
               </div>
               <CardContent className="p-4">
@@ -411,6 +430,7 @@ function PlayerDashboard({ session, upcoming, myBooking, isLoading, setQrBooking
 function OwnerDashboard({ session, myFacilities }: any) {
   const ownerName = session.user?.name || "Owner"
   const firstName = ownerName.split(" ")[0]
+  const { data: profile } = trpc.auth.getProfile.useQuery()
 
   const { data: earnings } = trpc.cashfree.ownerEarnings.useQuery()
   const today = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().split("T")[0]
@@ -429,7 +449,7 @@ function OwnerDashboard({ session, myFacilities }: any) {
               <Building2 className="h-4 w-4" /> Owner Dashboard
             </div>
             <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-              Welcome, {firstName}! <span className="text-orange-400">👋</span>
+              Welcome to {profile?.city || "your city"}! <span className="text-orange-400">👋</span>
             </h1>
           </div>
           <div className="hidden gap-3 sm:flex">
@@ -466,7 +486,7 @@ function OwnerDashboard({ session, myFacilities }: any) {
               {myFacilities.map((facility: any) => (
                 <Card key={facility.id} className="bg-[#1B2940] border-white/10 overflow-hidden">
                   <div className="relative h-28 overflow-hidden bg-[#25344B]">
-                    <Image src={facility.images?.[0] || "/placeholder.svg"} alt={facility.name} fill sizes="200px" className="object-cover" />
+                    <img src={facility.images?.[0] || "/placeholder.svg"} alt={facility.name} className="absolute inset-0 h-full w-full object-cover" />
                   </div>
                   <CardContent className="p-3">
                     <h3 className="font-bold text-sm">{facility.name}</h3>

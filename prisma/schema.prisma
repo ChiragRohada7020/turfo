@@ -103,6 +103,7 @@ model Facility {
   reviews     Review[]
   pricingRules PricingRule[]
   availability Availability[]
+  blogPosts    BlogPost[]
   tournaments  Tournament[]
   demandForecasts DemandForecast[]
   promotionCampaigns PromotionCampaign[]
@@ -171,6 +172,7 @@ model Booking {
   duration        Int
   totalPrice      Float
   status          BookingStatus @default(PENDING)
+  isWalkIn        Boolean       @default(false)
   cashfreeOrderId String?
   cashfreePaymentId String?
   verificationCode String?   @unique
@@ -883,4 +885,16 @@ model PushSubscription {
   auth      String
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BlogPost {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  title      String
+  description String?
+  content    String
+  image      String?
+  facilityId String?
+  createdAt  DateTime @default(now())
+  facility   Facility? @relation(fields: [facilityId], references: [id], onDelete: SetNull)
 }

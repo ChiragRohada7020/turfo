@@ -4,13 +4,16 @@ import Link from "next/link"
 import Image from "next/image"
 import { useMemo, useState } from "react"
 import { BLOGS } from "@/lib/blogs"
+import { trpc } from "@/lib/trpc"
 
 export default function BlogsClient() {
   const [query, setQuery] = useState("")
+  const { data: dbPosts } = trpc.blogs.list.useQuery()
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return BLOGS
-    return BLOGS.filter((p) =>
+    const allPosts = [...BLOGS, ...(dbPosts || []).map((p: any) => ({ slug: p.slug, title: p.title, description: p.description || "", content: p.content, category: "Facility", image: p.image || "/placeholder.svg", date: p.createdAt, readTime: "3 min read" }))]
+    if (!q) return allPosts
+    return allPosts.filter((p) =>
       (p.title + " " + p.description + " " + p.content + " " + p.category).toLowerCase().includes(q)
     )
   }, [query])
