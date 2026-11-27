@@ -154,20 +154,31 @@ export default function BookAtVenuePage() {
           {error && <p className="text-sm text-red-400">{error}</p>}
 
           {pending && (
-            <div className="rounded-2xl border border-orange-400/30 bg-[#131C2E] p-5 space-y-3">
-              <h3 className="text-lg font-bold text-orange-400">Confirm Booking</h3>
-              <p className="text-sm text-slate-300">Venue: {pending.facility.name}</p>
-              <p className="text-sm text-slate-300">Court: {pending.card.courtName}</p>
-              <p className="text-sm text-slate-300">Sport: {pending.card.sport}</p>
-              <p className="text-sm text-slate-300">Start: {new Date().toLocaleTimeString()}</p>
-              <p className="text-sm text-slate-300">End: {new Date(Date.now() + pending.duration * 60000).toLocaleTimeString()}</p>
-              <p className="text-sm text-slate-300">Duration: {pending.duration} min</p>
-              <p className="text-sm text-lime-300 font-bold">Amount: ₹{((pending.card.price * pending.duration) / 60).toFixed(2)}</p>
-              <div className="flex gap-3 pt-2">
-                <Button variant="outline" className="flex-1" onClick={() => setPending(null)}>Cancel</Button>
-                <Button className="flex-1 bg-orange-400 font-bold text-black hover:bg-orange-300" disabled={walkIn.isPending} onClick={() => walkIn.mutate({ facilityId: pending.facility.id, durationMinutes: pending.duration })}>
-                  {walkIn.isPending ? "Booking..." : "Confirm Booking"}
-                </Button>
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+              <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#131C2E] p-6 space-y-4">
+                <h3 className="text-xl font-bold text-orange-400">Confirm Booking</h3>
+                <p className="text-sm text-slate-300">Venue: {pending.facility.name}</p>
+                <p className="text-sm text-slate-300">Court: {pending.card.courtName}</p>
+                <p className="text-sm text-slate-300">Sport: {pending.card.sport}</p>
+                <div className="space-y-2">
+                  <p className="text-sm text-slate-400">Duration</p>
+                  <div className="flex gap-2">
+                    {[30, 60].map((m) => (
+                      <button key={m} onClick={() => setPending({ ...pending, duration: m })} className={pending.duration === m ? "flex-1 rounded-xl bg-orange-400 text-black font-bold py-2" : "flex-1 rounded-xl border border-white/10 bg-[#121b24] text-slate-300 py-2"}>
+                        {m} min
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <p className="text-sm text-slate-300">Start: {new Date().toLocaleTimeString()}</p>
+                <p className="text-sm text-slate-300">End: {new Date(Date.now() + pending.duration * 60000).toLocaleTimeString()}</p>
+                <p className="text-sm text-lime-300 font-bold">Amount: ₹{((pending.card.price * pending.duration) / 60).toFixed(2)}</p>
+                <div className="flex gap-3 pt-2">
+                  <Button variant="outline" className="flex-1" onClick={() => setPending(null)}>Cancel</Button>
+                  <Button className="flex-1 bg-orange-400 font-bold text-black hover:bg-orange-300" disabled={walkIn.isPending} onClick={() => walkIn.mutate({ facilityId: pending.facility.id, durationMinutes: pending.duration })}>
+                    {walkIn.isPending ? "Booking..." : "Start Now"}
+                  </Button>
+                </div>
               </div>
             </div>
           )}
