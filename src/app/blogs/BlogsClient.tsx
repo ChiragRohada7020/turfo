@@ -11,7 +11,10 @@ export default function BlogsClient() {
   const { data: dbPosts } = trpc.blogs.list.useQuery()
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const allPosts = [...BLOGS, ...(dbPosts || []).map((p: any) => ({ slug: p.slug, title: p.title, description: p.description || "", content: p.content, category: "Facility", image: p.image || "/placeholder.svg", date: p.createdAt, readTime: "3 min read" }))]
+    const allPosts = [...BLOGS, ...(dbPosts || []).map((p: any) => {
+      const isFood = /chaat|misal|biryani|chinese|sweets|dhaba|food|corner/i.test(p.title + " " + (p.description || ""))
+      return { slug: p.slug, title: p.title, description: p.description || "", content: p.content, category: isFood ? "Food" : "Facility", image: p.image || "/placeholder.svg", date: p.createdAt, readTime: "3 min read" }
+    })]
     if (!q) return allPosts
     return allPosts.filter((p) =>
       (p.title + " " + p.description + " " + p.content + " " + p.category).toLowerCase().includes(q)
