@@ -190,12 +190,16 @@ export default function OffersPage() {
                 const redemption = myRedemptions?.find((r: any) => (r.offerId === offer.id || r.offer?.id === offer.id) && r.status === "ACTIVE") || myRedemptions?.find((r: any) => r.offerId === offer.id || r.offer?.id === offer.id)
                 const isUsed = redemption?.status === "REDEEMED"
                 const isClaimed = !!redemption
+                const isExpired = offer.validTo ? new Date(offer.validTo) < new Date() : false
                 return (
-                <Card key={offer.id || offer.brand} className={`relative shrink-0 w-64 overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition hover:border-orange-400/30 ${isUsed ? "opacity-70" : ""}`}>
+                <Card key={offer.id || offer.brand} className={`relative shrink-0 w-64 overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition hover:border-orange-400/30 ${isUsed ? "opacity-70" : ""} ${isExpired ? "opacity-40 blur-[1px]" : ""}`}>
                   {isUsed && (
                     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 pointer-events-none">
                       <span className="text-3xl font-black text-white/80 rotate-[-20deg] border-4 border-white/60 px-4 py-1 rounded-lg">USED</span>
                     </div>
+                  )}
+                  {isExpired && !isUsed && (
+                    <div className="absolute top-2 right-2 z-10 rounded-full bg-red-500/80 px-2 py-0.5 text-[10px] font-bold text-white">Expired</div>
                   )}
                   <CardContent className="p-4">
                     <div>
@@ -239,7 +243,7 @@ export default function OffersPage() {
                       <p className="mt-2 text-xs text-slate-400 border-t border-white/10 pt-2">{offer.terms || "No terms and conditions specified."}</p>
                     )}
                     <div className="mt-4">
-                      <Button className="w-full bg-orange-400 font-bold text-black hover:bg-orange-300 text-sm py-2.5" onClick={() => handleUseOffer(offer)} disabled={createRedemption.isPending || isUsed}>
+                      <Button className="w-full bg-orange-400 font-bold text-black hover:bg-orange-300 text-sm py-2.5" onClick={() => handleUseOffer(offer)} disabled={createRedemption.isPending || isUsed || isExpired}>
                         {isUsed ? "Used" : createRedemption.isPending ? "Generating..." : "Use Offer"}
                       </Button>
                     </div>
@@ -267,17 +271,21 @@ export default function OffersPage() {
                </div>
              </div>
             <div className="flex gap-4 overflow-x-auto pb-2">
-              {(displayOffers || []).map((offer: any) => (
-                <Card key={offer.id} onClick={() => setSelectedAvailOffer(offer)} className="shrink-0 w-64 cursor-pointer overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition hover:border-orange-400/30">
+              {(displayOffers || []).map((offer: any) => {
+                const isExpired = offer.validTo ? new Date(offer.validTo) < new Date() : false
+                return (
+                <Card key={offer.id} onClick={() => !isExpired && setSelectedAvailOffer(offer)} className={`shrink-0 w-64 cursor-pointer overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition hover:border-orange-400/30 ${isExpired ? "opacity-40 blur-[1px]" : ""}`}>
                   <CardContent className="p-4">
                     <p className="text-xs font-bold text-orange-400">{offer.sponsor?.name || offer.sponsorName || offer.category}</p>
                     <h3 className="mt-1 font-bold text-white">{offer.title}</h3>
                     {offer.code && <p className="mt-1 text-xs font-mono text-slate-400">Code: {offer.code}</p>}
                     <p className="mt-1 text-xs text-slate-400 line-clamp-2">{offer.description || offer.subtitle}</p>
                     <p className="mt-2 text-xs font-bold text-orange-400">{offer.discountType === "PERCENTAGE" ? `${offer.discountValue}% OFF` : `₹${offer.discountValue} OFF`}</p>
+                    {isExpired && <p className="mt-1 text-[10px] text-red-400">Expired</p>}
                   </CardContent>
                 </Card>
-              ))}
+                )
+              })}
               {(!displayOffers || displayOffers.length === 0) && (
                 <div className="flex-1 min-w-[200px] rounded-2xl border border-white/10 bg-[#131C2E] p-6 text-center text-sm text-slate-400">
                   No avail offers yet. Check back soon!

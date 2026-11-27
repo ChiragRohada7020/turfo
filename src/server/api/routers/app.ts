@@ -2885,7 +2885,7 @@ payments: createTRPCRouter({
       const cached = await prisma.offerRecommendation.findUnique({ where: { userId: ctx.session.user.id } })
       if (cached && cached.expiresAt > now && cached.offerIds.length > 0) {
         const cachedOffers = await prisma.offer.findMany({
-          where: { id: { in: cached.offerIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
+          where: { id: { in: cached.offerIds }, validFrom: { lte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
           include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
         })
         const filtered = cachedOffers.filter((o: any) => o.usedCount < o.maxUses)
@@ -2906,7 +2906,7 @@ payments: createTRPCRouter({
         if (assignedOfferIds.length === 0) return []
         console.log("DEBUG received assignedOfferIds", assignedOfferIds)
         const assignedOffers = await prisma.offer.findMany({
-          where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
+          where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
           include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
         })
         return assignedOffers.filter((o: any) => o.usedCount < o.maxUses)
@@ -2916,8 +2916,7 @@ payments: createTRPCRouter({
         where: {
           code: { in: codes },
           validFrom: { lte: now },
-          validTo: { gte: now },
-          sponsor: { isApproved: true, isActive: true },
+                    sponsor: { isApproved: true, isActive: true },
           OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }],
         },
         include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
@@ -2928,7 +2927,7 @@ payments: createTRPCRouter({
       const assignedOfferIds = Array.from(new Set(assignedRedemptions.map((r) => r.offerId)))
       if (assignedOfferIds.length > 0) {
         const assignedOffers = await prisma.offer.findMany({
-          where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
+          where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
           include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
         })
         for (const ao of assignedOffers) {
@@ -2950,7 +2949,7 @@ payments: createTRPCRouter({
         const assignedOfferIds = Array.from(new Set(userRedemptions.map((r) => r.offerId)))
         if (assignedOfferIds.length > 0) {
           const assignedOffers = await prisma.offer.findMany({
-            where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
+            where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
             include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
           })
           const assignedFiltered = assignedOffers.filter((o: any) => o.usedCount < o.maxUses)
@@ -3055,8 +3054,7 @@ Return ONLY a JSON array of offer IDs to show to this player. Return at most 2 o
           where: {
             isActive: true,
             validFrom: { lte: now },
-            validTo: { gte: now },
-          },
+                      },
           include: { sponsor: { select: { name: true, logoUrl: true, isApproved: true, isActive: true, budget: true, spentBudget: true } } },
         })
 
