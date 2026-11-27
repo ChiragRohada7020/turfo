@@ -250,8 +250,8 @@ function PlayerDashboard({ session, upcoming, myBooking, isLoading, setQrBooking
     )
   }, [])
 
-  const profileCoords = profile?.latitude != null && profile?.longitude != null ? { lat: profile.latitude, lng: profile.longitude } : null
-  const activeCoords = coords || profileCoords
+  const profileCoords = (profile?.latitude && profile?.longitude) ? { lat: profile.latitude, lng: profile.longitude } : null
+  const activeCoords = (coords && coords.lat && coords.lng) ? coords : profileCoords
   const { data: facilitiesData, isLoading: isLoadingTurfs } = trpc.facilities.list.useQuery(
     activeCoords
       ? { latitude: activeCoords.lat, longitude: activeCoords.lng, radiusKm: 50, limit: 20 }
