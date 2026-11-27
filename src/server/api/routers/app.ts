@@ -1398,6 +1398,13 @@ export const appRouter = createTRPCRouter({
         if (!court) throw new TRPCError({ code: "BAD_REQUEST", message: "No court available" })
 
         const now = new Date()
+        // Prevent booking if the court is currently occupied
+        const ongoing = await prisma.booking.findFirst({
+          where: { courtId: court.id, status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] }, startTime: { lt: now }, endTime: { gt: now } },
+        })
+        if (ongoing) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Slots not available" })
+        }
         const closeTime = facility.closeTime || "22:00"
         const [ch, cm] = closeTime.split(":").map(Number)
         const closeDate = new Date(now)
