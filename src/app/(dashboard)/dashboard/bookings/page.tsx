@@ -575,7 +575,7 @@ export default function BookingsPage() {
                                 </button>
                               )}
 
-                            {booking.status === "CONFIRMED" && booking.userId !== booking.facility?.ownerId && (
+                            {booking.status === "CONFIRMED" && isOwner && booking.facility?.ownerId === session?.user?.id && booking.userId !== session?.user?.id && (
                               <button
                                 onClick={() => completeBooking.mutate({ bookingId: booking.id })}
                                 disabled={completeBooking.isPending}
