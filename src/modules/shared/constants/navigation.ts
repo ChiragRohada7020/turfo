@@ -42,6 +42,7 @@ export const PLAYER_NAV: NavItem[] = [
 export const OWNER_NAV: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: Home },
   { name: "My Facilities", href: "/dashboard/facilities", icon: Building2 },
+  { name: "Book at Venue", href: "/book-at-venue", icon: MapPin },
   { name: "Add Facility", href: "/dashboard/facilities/new", icon: CalendarDays },
   { name: "Bookings", href: "/dashboard/bookings", icon: Ticket },
   { name: "Verify Booking", href: "/dashboard/verify?scan=1", icon: QrCode },
