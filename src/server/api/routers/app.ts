@@ -2888,7 +2888,7 @@ payments: createTRPCRouter({
           where: { id: { in: cached.offerIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
           include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
         })
-        const filtered = cachedOffers.filter((o: any) => o.usedCount < o.maxUses && o.sponsor.spentBudget < o.sponsor.budget)
+        const filtered = cachedOffers.filter((o: any) => o.usedCount < o.maxUses)
         if (filtered.length > 0) return filtered
       }
 
@@ -2909,7 +2909,7 @@ payments: createTRPCRouter({
           where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
           include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
         })
-        return assignedOffers.filter((o: any) => o.usedCount < o.maxUses && o.sponsor.spentBudget < o.sponsor.budget)
+        return assignedOffers.filter((o: any) => o.usedCount < o.maxUses)
       }
 
       const offers = await prisma.offer.findMany({
@@ -2942,7 +2942,7 @@ payments: createTRPCRouter({
         _count: { offerId: true },
       })
       const redemptionMap = new Map(userRedemptions.map((r) => [r.offerId, r._count.offerId]))
-      const eligible = offers.filter((o: any) => o.usedCount < o.maxUses && o.sponsor.spentBudget < o.sponsor.budget && (redemptionMap.get(o.id) || 0) < o.maxUsesPerUser)
+      const eligible = offers.filter((o: any) => o.usedCount < o.maxUses && (redemptionMap.get(o.id) || 0) < o.maxUsesPerUser)
 
       // If no eligible campaign offers, fall back to assigned (redemption) offers
       if (eligible.length === 0) {
@@ -2953,7 +2953,7 @@ payments: createTRPCRouter({
             where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, validTo: { gte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
             include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
           })
-          const assignedFiltered = assignedOffers.filter((o: any) => o.usedCount < o.maxUses && o.sponsor.spentBudget < o.sponsor.budget)
+          const assignedFiltered = assignedOffers.filter((o: any) => o.usedCount < o.maxUses)
           if (assignedFiltered.length > 0) return assignedFiltered
         }
       }
@@ -3065,7 +3065,6 @@ Return ONLY a JSON array of offer IDs to show to this player. Return at most 2 o
           .filter((offer) => {
             if (!offer.sponsor.isApproved || !offer.sponsor.isActive) return false
             if (offer.usedCount >= offer.maxUses) return false
-            if (offer.sponsor.spentBudget >= offer.sponsor.budget) return false
             if (input.bookingAmount && input.bookingAmount < offer.minBookingAmount) return false
             // Check per-user usage
             return true
@@ -3239,8 +3238,6 @@ Return ONLY a JSON array of offer IDs to show to this player. Return at most 2 o
         const now = new Date()
         if (now < offer.validFrom || now > offer.validTo) throw new Error("Offer is not valid at this time")
         if (offer.usedCount >= offer.maxUses) throw new Error("Offer usage limit reached")
-        if (offer.sponsor.spentBudget >= offer.sponsor.budget) throw new Error("Sponsor budget exhausted")
-
         // Check per-user usage
         const userUsage = await prisma.offerRedemption.count({
           where: { offerId: input.offerId, userId: ctx.session.user.id },
@@ -3271,16 +3268,10 @@ Return ONLY a JSON array of offer IDs to show to this player. Return at most 2 o
           },
         })
 
-        // Update offer usage and sponsor budget
-        await prisma.$transaction(async (tx) => {
-          await tx.offer.update({
-            where: { id: input.offerId },
-            data: { usedCount: { increment: 1 } },
-          })
-          await tx.sponsor.update({
-            where: { id: offer.sponsorId },
-            data: { spentBudget: { increment: discount } },
-          })
+        // Update offer usage
+        await prisma.offer.update({
+          where: { id: input.offerId },
+          data: { usedCount: { increment: 1 } },
         })
 
         return { redemption, discount }
