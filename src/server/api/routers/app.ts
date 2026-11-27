@@ -382,9 +382,8 @@ export const appRouter = createTRPCRouter({
           const R = 6371
           filtered = allFacilities.filter((f: any) => {
             if (f.latitude == null || f.longitude == null || (f.latitude === 0 && f.longitude === 0)) {
-              // No coordinates: include if city matches (or no city filter)
-              if (input.city) return (f.city || "").toLowerCase().includes(input.city.trim().toLowerCase())
-              return true
+              // No coordinates: cannot verify distance, exclude when filtering by location
+              return false
             }
             const dLat = toRad(f.latitude - input.latitude!)
             const dLon = toRad(f.longitude - input.longitude!)

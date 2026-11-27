@@ -61,8 +61,10 @@ export default function BookAtVenuePage() {
   const { data: sportTypesData } = trpc.facilities.sportTypes.useQuery()
   const { data: unreadNotifications } = trpc.notifications.list.useQuery({ isRead: false, limit: 1 }, { enabled: !!session })
   const city = geoCity || profile?.city || ""
-  const lat = geoCoords?.lat ?? profile?.latitude ?? null
-  const lng = geoCoords?.lng ?? profile?.longitude ?? null
+  const rawLat = geoCoords?.lat ?? profile?.latitude ?? null
+  const rawLng = geoCoords?.lng ?? profile?.longitude ?? null
+  const lat = (rawLat && rawLat !== 0) ? rawLat : null
+  const lng = (rawLng && rawLng !== 0) ? rawLng : null
   const isOwner = session?.user?.role === "OWNER"
   const ownerFacilities = trpc.facilities.myFacilities.useQuery(undefined, { enabled: !!session && isOwner })
   const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), ...(lat != null ? { latitude: lat } : {}), ...(lng != null ? { longitude: lng } : {}), radiusKm: 1, page: 1, limit: 20 }, { enabled: !!session && !isOwner })
