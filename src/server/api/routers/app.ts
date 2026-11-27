@@ -1399,7 +1399,10 @@ export const appRouter = createTRPCRouter({
         if (!court) throw new TRPCError({ code: "BAD_REQUEST", message: "No court available" })
 
         // Verify player is at the venue (within 1 km)
-        if (input.latitude != null && input.longitude != null && facility.latitude != null && facility.longitude != null && !(facility.latitude === 0 && facility.longitude === 0)) {
+        if (input.latitude == null || input.longitude == null) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "You are not at the venue" })
+        }
+        if (facility.latitude != null && facility.longitude != null && !(facility.latitude === 0 && facility.longitude === 0)) {
           const toRad = (d: number) => (d * Math.PI) / 180
           const R = 6371
           const dLat = toRad(facility.latitude - input.latitude)

@@ -33,8 +33,12 @@ export default function BookAtVenuePage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [activeFilter, setActiveFilter] = useState("All Sports")
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [geoCity, setGeoCity] = useState("")
-  const [geoCoords, setGeoCoords] = useState<{lat:number;lng:number}|null>(null)
+  const [geoCity, setGeoCity] = useState(() => (typeof window !== "undefined" ? localStorage.getItem("bav_city") || "" : ""))
+  const [geoCoords, setGeoCoords] = useState<{lat:number;lng:number}|null>(() => {
+    if (typeof window === "undefined") return null
+    const c = localStorage.getItem("bav_coords")
+    return c ? JSON.parse(c) : null
+  })
   const [duration, setDuration] = useState(60)
   const [result, setResult] = useState<any>(null)
   const today = new Date().toISOString().slice(0, 10)
@@ -48,13 +52,14 @@ export default function BookAtVenuePage() {
     if (typeof navigator === "undefined" || !navigator.geolocation) return
     navigator.geolocation.getCurrentPosition(async (pos) => {
       setGeoCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+      try { localStorage.setItem("bav_coords", JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude })) } catch {}
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&accept-language=en`)
         const data = await res.json()
         const addr = data?.address || {}
         const rawCity = addr.city || addr.town || addr.village || addr.state_district || addr.county
         const detected = rawCity ? rawCity.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : rawCity
-        if (detected) { setGeoCity(detected); try { await updateProfile.mutateAsync({ city: detected }) } catch {} }
+        if (detected) { setGeoCity(detected); try { localStorage.setItem("bav_city", detected) } catch {}; try { await updateProfile.mutateAsync({ city: detected }) } catch {} }
       } catch {}
     }, () => {})
   }, [])
@@ -237,7 +242,14 @@ export default function BookAtVenuePage() {
                 <p className="text-sm text-lime-300 font-bold">Amount: ₹{((pending.card.price * pending.duration) / 60).toFixed(2)}</p>
                 <div className="flex gap-3 pt-2">
                   <Button variant="outline" className="flex-1" onClick={() => setPending(null)}>Cancel</Button>
-                  <Button className="flex-1 bg-orange-400 font-bold text-black hover:bg-orange-300" disabled={walkIn.isPending} onClick={() => walkIn.mutate({ facilityId: pending.facility.id, durationMinutes: pending.duration, latitude: lat ?? undefined, longitude: lng ?? undefined })}>
+                  <Button className="flex-1 bg-orange-400 font-bold text-black hover:bg-orange-300" disabled={walkIn.isPending} onClick={async () => {
+                    if (typeof navigator === "undefined" || !navigator.geolocation) { toast({ title: "Error", description: "Geolocation not supported", variant: "destructive" }); return }
+                    navigator.geolocation.getCurrentPosition((pos) => {
+                      walkIn.mutate({ facilityId: pending.facility.id, durationMinutes: pending.duration, latitude: pos.coords.latitude, longitude: pos.coords.longitude })
+                    }, (err) => {
+                      toast({ title: "Error", description: err?.message || "Could not get location", variant: "destructive" })
+                    }, { enableHighAccuracy: true, timeout: 15000 })
+                  }}>
                     {walkIn.isPending ? "Booking..." : "Start Now"}
                   </Button>
                 </div>
