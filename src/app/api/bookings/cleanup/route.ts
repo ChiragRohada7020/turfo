@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       await prisma.$transaction(async (tx) => {
         await tx.booking.updateMany({
           where: { id: { in: expiredConfirmed.map((b) => b.id) } },
-          data: { status: "CANCELLED", notes: "No-show: booking not completed" },
+          data: { status: "NO_SHOW", notes: "No-show: booking not completed" },
         })
         const banUntil = new Date(Date.now() + 24 * 60 * 60 * 1000)
         for (const b of expiredConfirmed) {
