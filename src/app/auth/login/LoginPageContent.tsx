@@ -34,7 +34,7 @@ export default function LoginPageContent() {
 
   const sendOTP = trpc.auth.sendLoginOTP.useMutation({
     onSuccess: () => {
-      toast({ title: "OTP Sent", description: "Check your phone for the OTP" })
+      toast({ title: "OTP Sent", description: "OTP sent on WhatsApp. Check your phone." })
       setStep("otp")
     },
     onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
@@ -168,7 +168,7 @@ export default function LoginPageContent() {
                   <Input id="phone" placeholder="9876543210" value={phone} onChange={(e) => setPhone(e.target.value)} className="bg-white border-slate-200 text-slate-900" />
                 </div>
                 <Button className="w-full h-12 bg-orange-500 font-bold text-white" onClick={handleSendOtp} disabled={isLoading}>
-                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Send OTP
+                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Send OTP on WhatsApp
                 </Button>
               </>
             )}
@@ -176,6 +176,7 @@ export default function LoginPageContent() {
             {step === "otp" && (
               <>
                 <h1 className="text-2xl font-black tracking-tight mb-6 text-black">Verify OTP</h1>
+                <p className="text-sm text-slate-500 mb-4">We sent an OTP on WhatsApp to your phone.</p>
                 <div className="space-y-2 mb-4">
                   <Label htmlFor="otp" className="text-slate-700 font-semibold">OTP Code</Label>
                   <Input id="otp" placeholder="Enter OTP" value={otp} onChange={(e) => setOtp(e.target.value)} autoComplete="one-time-code" inputMode="numeric" className="bg-white border-slate-200 text-slate-900 text-center text-2xl tracking-widest" />
