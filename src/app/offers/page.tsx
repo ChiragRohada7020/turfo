@@ -223,7 +223,7 @@ export default function OffersPage() {
                         <p className="mt-1 text-[10px] text-slate-500">Valid till {offer.validTo ? new Date(offer.validTo).toLocaleDateString() : "-"}</p>
                         {offer.minBookingAmount > 0 && <p className="text-[10px] text-slate-500">Min booking: ₹{offer.minBookingAmount}</p>}
                         {offer.maxDiscount ? <p className="text-[10px] text-slate-500">Max discount: ₹{offer.maxDiscount}</p> : null}
-                        {offer.maxUses != null && <p className="text-[10px] text-slate-500">Coupons: {Math.max(0, (offer.maxUses || 0) - (offer.usedCount || 0))} left of {offer.maxUses}</p>}
+
                         {(offer.sponsor?.user?.city || offer.targetCity) && (
                           <a
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([offer.sponsor?.user?.city || offer.targetCity, offer.sponsor?.user?.state].filter(Boolean).join(", "))}`}
@@ -279,6 +279,7 @@ export default function OffersPage() {
                 return (
                 <Card key={offer.id} onClick={() => !isExpired && setSelectedAvailOffer(offer)} className={`shrink-0 w-64 cursor-pointer overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition hover:border-orange-400/30 ${isExpired ? "opacity-40 blur-[1px]" : ""}`}>
                   <CardContent className="p-4">
+                    {offer.imageUrl && <img src={offer.imageUrl} alt={offer.title} className="mb-2 h-24 w-full object-cover rounded-lg border border-white/10" />}
                     <p className="text-xs font-bold text-orange-400">{offer.sponsor?.name || offer.sponsorName || offer.category}</p>
                     <h3 className="mt-1 font-bold text-white">{offer.title}</h3>
                     {offer.code && <p className="mt-1 text-xs font-mono text-slate-400">Code: {offer.code}</p>}

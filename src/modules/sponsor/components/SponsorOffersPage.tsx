@@ -254,10 +254,7 @@ export default function SponsorOffersPage() {
                         <p className="text-slate-500">Validity</p>
                         <p className="font-bold text-white">{newOffer.validityDays} days</p>
                       </div>
-                      <div className="rounded-lg bg-white/5 p-2">
-                        <p className="text-slate-500">Coupons</p>
-                        <p className="font-bold text-white">{newOffer.couponCount}</p>
-                      </div>
+
                     </div>
                     {(newOffer as any).targetCity && <p className="mt-3 text-[10px] text-slate-500">Target city: {(newOffer as any).targetCity}</p>}
                   </div>
