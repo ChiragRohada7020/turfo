@@ -44,7 +44,7 @@ export default function OffersPage() {
   const [activeFilter, setActiveFilter] = useState("All Offers")
   const [selectedOffer, setSelectedOffer] = useState<any>(null)
   const [termsOfferId, setTermsOfferId] = useState<string | null>(null)
-  const [selectedTask, setSelectedTask] = useState<any>(null)
+  const [selectedAvailOffer, setSelectedAvailOffer] = useState<any>(null)
   const utils = trpc.useUtils()
   const createRedemption = trpc.offers.createRedemption.useMutation({
     onSuccess: () => {
@@ -267,17 +267,18 @@ export default function OffersPage() {
                </div>
              </div>
             <div className="flex gap-4 overflow-x-auto pb-2">
-              {(tasks || []).map((task: any) => (
-                <Card key={task.id} onClick={() => setSelectedTask(task)} className="shrink-0 w-64 cursor-pointer overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition hover:border-orange-400/30">
+              {(displayOffers || []).map((offer: any) => (
+                <Card key={offer.id} onClick={() => setSelectedAvailOffer(offer)} className="shrink-0 w-64 cursor-pointer overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition hover:border-orange-400/30">
                   <CardContent className="p-4">
-                    <h3 className="font-bold text-white">{task.title}</h3>
-                    <p className="mt-1 text-xs text-slate-400 line-clamp-2">{task.description}</p>
-                    <p className="mt-2 text-xs font-bold text-orange-400">+{task.rewardPoints} pts</p>
-                    <p className="mt-1 text-[10px] text-slate-500">{task.completed ? "Completed" : `${task.progress} / ${task.target}`}</p>
+                    <p className="text-xs font-bold text-orange-400">{offer.sponsor?.name || offer.sponsorName || offer.category}</p>
+                    <h3 className="mt-1 font-bold text-white">{offer.title}</h3>
+                    {offer.code && <p className="mt-1 text-xs font-mono text-slate-400">Code: {offer.code}</p>}
+                    <p className="mt-1 text-xs text-slate-400 line-clamp-2">{offer.description || offer.subtitle}</p>
+                    <p className="mt-2 text-xs font-bold text-orange-400">{offer.discountType === "PERCENTAGE" ? `${offer.discountValue}% OFF` : `₹${offer.discountValue} OFF`}</p>
                   </CardContent>
                 </Card>
               ))}
-              {(!tasks || tasks.length === 0) && (
+              {(!displayOffers || displayOffers.length === 0) && (
                 <div className="flex-1 min-w-[200px] rounded-2xl border border-white/10 bg-[#131C2E] p-6 text-center text-sm text-slate-400">
                   No avail offers yet. Check back soon!
                 </div>
@@ -418,14 +419,23 @@ export default function OffersPage() {
               </CardContent>
             </Card>
           </div>
-        {selectedTask && (
+        {selectedAvailOffer && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-            <div className="bg-[#111a22] border border-white/10 rounded-2xl p-6 max-w-sm w-full">
-              <h2 className="text-xl font-bold mb-2">{selectedTask.title}</h2>
-              <p className="text-sm text-slate-400 mb-4">{selectedTask.description}</p>
-              <p className="text-xs text-slate-500 mb-2">Progress: {selectedTask.progress} / {selectedTask.target}</p>
-              <p className="text-xs font-bold text-orange-400 mb-4">Reward: +{selectedTask.rewardPoints} pts</p>
-              <Button className="w-full bg-orange-400 text-black font-bold" onClick={() => setSelectedTask(null)}>Close</Button>
+            <div className="bg-[#111a22] border border-white/10 rounded-2xl p-6 max-w-md w-full max-h-[70vh] overflow-y-auto">
+              <h2 className="text-xl font-bold mb-2">{selectedAvailOffer.title}</h2>
+              <p className="text-sm text-slate-400 mb-4">{selectedAvailOffer.description || selectedAvailOffer.subtitle}</p>
+              <p className="text-xs font-bold text-orange-400 mb-3">Tasks to avail this offer:</p>
+              <div className="space-y-2">
+                {(tasks || []).map((t: any) => (
+                  <div key={t.id} className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3">
+                    <p className="text-sm font-bold text-white">{t.title}</p>
+                    <p className="text-xs text-slate-400">{t.description}</p>
+                    <p className="text-xs text-slate-500 mt-1">{t.completed ? "Completed" : `${t.progress} / ${t.target}`}</p>
+                  </div>
+                ))}
+                {(!tasks || tasks.length === 0) && <p className="text-xs text-slate-500">No tasks available.</p>}
+              </div>
+              <Button className="w-full mt-4 bg-orange-400 text-black font-bold" onClick={() => setSelectedAvailOffer(null)}>Close</Button>
             </div>
           </div>
         )}
