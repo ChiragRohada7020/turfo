@@ -14,6 +14,7 @@ import { ChevronDown, Menu, Search as SearchIcon, Users, LogOut, Home, CalendarD
 import { formatCurrency } from "@/lib/utils"
 import { trpc } from "@/lib/trpc"
 import { Sidebar } from "@/components/layout/Sidebar"
+import { toast } from "@/hooks/use-toast"
 
 function getSportCards(facility: any): { sport: string; price: number; courtName: string; courtId: string }[] {
   const cards: { sport: string; price: number; courtName: string; courtId: string }[] = []
@@ -44,7 +45,7 @@ export default function BookAtVenuePage() {
 
   const walkIn = trpc.bookings.walkIn.useMutation({
     onSuccess: (data) => { setResult(data); setError(""); setPending(null) },
-    onError: (e) => setError(e.message),
+    onError: (e) => { setError(e.message); toast({ title: "Not available", description: e.message, variant: "destructive" }) },
   })
 
   const sportFilters = ["All Sports", ...(sportTypesData?.map((s: any) => String(s.sport).replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())) ?? [])]
