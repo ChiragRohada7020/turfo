@@ -59,7 +59,10 @@ export default function BookAtVenuePage() {
   const { data: sportTypesData } = trpc.facilities.sportTypes.useQuery()
   const { data: unreadNotifications } = trpc.notifications.list.useQuery({ isRead: false, limit: 1 }, { enabled: !!session })
   const city = geoCity || profile?.city || ""
-  const { data: facilitiesData } = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), page: 1, limit: 20 })
+  const isOwner = session?.user?.role === "OWNER"
+  const ownerFacilities = trpc.facilities.myFacilities.useQuery(undefined, { enabled: !!session && isOwner })
+  const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), page: 1, limit: 20 }, { enabled: !!session && !isOwner })
+  const facilitiesData = isOwner ? { facilities: ownerFacilities.data || [] } : publicFacilities.data
 
   const slotsQuery = trpc.courts.availability.useQuery({ courtId: slotsCourt?.courtId || "", date: today }, { enabled: !!slotsCourt })
   const walkIn = trpc.bookings.walkIn.useMutation({
