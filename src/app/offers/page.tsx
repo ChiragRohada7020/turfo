@@ -44,6 +44,7 @@ export default function OffersPage() {
   const [activeFilter, setActiveFilter] = useState("All Offers")
   const [selectedOffer, setSelectedOffer] = useState<any>(null)
   const [termsOfferId, setTermsOfferId] = useState<string | null>(null)
+  const [selectedTask, setSelectedTask] = useState<any>(null)
   const utils = trpc.useUtils()
   const createRedemption = trpc.offers.createRedemption.useMutation({
     onSuccess: () => {
@@ -256,6 +257,35 @@ export default function OffersPage() {
           </div>
           )}
 
+          {/* Offers You Can Avail */}
+          {(activeFilter === "All Offers" || activeFilter === "Challenges") && (
+          <div className="mb-6">
+             <div className="mb-4 flex items-center justify-between">
+               <div className="flex items-center gap-2">
+                 <Gift className="h-4 w-4 text-orange-400" />
+                 <h2 className="text-lg font-bold">Offers You Can Avail</h2>
+               </div>
+             </div>
+            <div className="flex gap-4 overflow-x-auto pb-2">
+              {(tasks || []).map((task: any) => (
+                <Card key={task.id} onClick={() => setSelectedTask(task)} className="shrink-0 w-64 cursor-pointer overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition hover:border-orange-400/30">
+                  <CardContent className="p-4">
+                    <h3 className="font-bold text-white">{task.title}</h3>
+                    <p className="mt-1 text-xs text-slate-400 line-clamp-2">{task.description}</p>
+                    <p className="mt-2 text-xs font-bold text-orange-400">+{task.rewardPoints} pts</p>
+                    <p className="mt-1 text-[10px] text-slate-500">{task.completed ? "Completed" : `${task.progress} / ${task.target}`}</p>
+                  </CardContent>
+                </Card>
+              ))}
+              {(!tasks || tasks.length === 0) && (
+                <div className="flex-1 min-w-[200px] rounded-2xl border border-white/10 bg-[#131C2E] p-6 text-center text-sm text-slate-400">
+                  No avail offers yet. Check back soon!
+                </div>
+              )}
+            </div>
+          </div>
+          )}
+
           {/* Rewards grid */}
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {/* My Rewards */}
@@ -388,6 +418,17 @@ export default function OffersPage() {
               </CardContent>
             </Card>
           </div>
+        {selectedTask && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+            <div className="bg-[#111a22] border border-white/10 rounded-2xl p-6 max-w-sm w-full">
+              <h2 className="text-xl font-bold mb-2">{selectedTask.title}</h2>
+              <p className="text-sm text-slate-400 mb-4">{selectedTask.description}</p>
+              <p className="text-xs text-slate-500 mb-2">Progress: {selectedTask.progress} / {selectedTask.target}</p>
+              <p className="text-xs font-bold text-orange-400 mb-4">Reward: +{selectedTask.rewardPoints} pts</p>
+              <Button className="w-full bg-orange-400 text-black font-bold" onClick={() => setSelectedTask(null)}>Close</Button>
+            </div>
+          </div>
+        )}
         {selectedOffer && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
             <div className="bg-[#111a22] border border-white/10 rounded-2xl p-6 max-w-sm w-full text-center">
