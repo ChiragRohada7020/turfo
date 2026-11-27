@@ -1397,26 +1397,27 @@ export const appRouter = createTRPCRouter({
           : facility.courts[0]
         if (!court) throw new TRPCError({ code: "BAD_REQUEST", message: "No court available" })
 
-        // Find next booking for this court
         const now = new Date()
+        const closeTime = facility.closeTime || "22:00"
+        const [ch, cm] = closeTime.split(":").map(Number)
+        const closeDate = new Date(now)
+        closeDate.setHours(ch, cm, 0, 0)
+        if (closeDate <= now) closeDate.setDate(closeDate.getDate() + 1)
+
         const nextBooking = await prisma.booking.findFirst({
           where: { courtId: court.id, startTime: { gt: now }, status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] } },
           orderBy: { startTime: "asc" },
         })
 
-        const closeTime = facility.closeTime || "22:00"
-        const [ch, cm] = closeTime.split(":").map(Number)
-        const closeMinutes = ch * 60 + cm
-        const nowMinutes = now.getHours() * 60 + now.getMinutes()
-        let maxEndMinutes = closeMinutes
-        if (nextBooking) {
-          const nb = new Date(nextBooking.startTime)
-          maxEndMinutes = Math.min(maxEndMinutes, nb.getHours() * 60 + nb.getMinutes())
+        let maxEndDate = closeDate
+        if (nextBooking && nextBooking.startTime < maxEndDate) {
+          maxEndDate = new Date(nextBooking.startTime)
         }
-        if (maxEndMinutes <= nowMinutes) {
+
+        const maxDuration = Math.floor((maxEndDate.getTime() - now.getTime()) / 60000)
+        if (maxDuration <= 0) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "No available time for walk-in booking" })
         }
-        const maxDuration = maxEndMinutes - nowMinutes
         if (input.durationMinutes > maxDuration) {
           throw new TRPCError({ code: "BAD_REQUEST", message: `Maximum available duration is ${maxDuration} minutes` })
         }
