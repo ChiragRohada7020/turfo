@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { useSession } from "next-auth/react"
@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useToast } from "@/hooks/use-toast"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Building2, MapPin, Users, CalendarDays, Edit, Trash2, Eye, DollarSign } from "lucide-react"
+import { Plus, Building2, MapPin, Users, CalendarDays, Edit, Trash2, Eye, DollarSign, QrCode } from "lucide-react"
+import QRCode from "qrcode"
 import { formatCurrency } from "@/lib/utils"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { TopNavbar } from "@/modules/shared/components/layout/TopNavbar"
@@ -19,8 +20,27 @@ export default function FacilitiesPage() {
   const { data: session, status } = useSession()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [qrFacility, setQrFacility] = useState<any>(null)
+  const [qrCodes, setQrCodes] = useState<Record<string, string>>({})
   const { toast } = useToast()
   const { data: facilities, isLoading, refetch } = trpc.facilities.myFacilities.useQuery()
+
+  useEffect(() => {
+    if (!qrFacility) { setQrCodes({}); return }
+    const gen = async () => {
+      const codes: Record<string, string> = {}
+      const origin = typeof window !== "undefined" ? window.location.origin : ""
+      for (const court of (qrFacility.courts || [])) {
+        const url = `${origin}/book-at-venue?facility=${qrFacility.id}&court=${court.id}`
+        try { codes[court.id] = await QRCode.toDataURL(url, { width: 240, margin: 2 }) } catch {}
+      }
+      // facility-level
+      const furl = `${origin}/book-at-venue?facility=${qrFacility.id}`
+      try { codes["facility"] = await QRCode.toDataURL(furl, { width: 240, margin: 2 }) } catch {}
+      setQrCodes(codes)
+    }
+    gen()
+  }, [qrFacility])
   const deleteFacility = trpc.facilities.delete.useMutation({
     onSuccess: () => { refetch(); setDeleteId(null); toast({ title: "Facility deleted", description: "The facility has been removed.", variant: "success" }) },
     onError: (e) => toast({ title: "Delete failed", description: e.message, variant: "destructive" }),
@@ -166,6 +186,9 @@ export default function FacilitiesPage() {
                           <CalendarDays className="h-3 w-3 mr-1" /> Book
                         </Button>
                       </Link>
+                     <Button size="sm" variant="outline" className="flex-1 border-white/20 text-white" onClick={(e) => { e.stopPropagation(); setQrFacility(facility) }}>
+                       <QrCode className="h-3 w-3 mr-1" /> Venue QR
+                     </Button>
                      <Link href={`/dashboard/facilities/${facility.id}/edit`} className="flex-1" onClick={(e) => e.stopPropagation()}>
                        <Button size="sm" className="w-full bg-orange-400 font-bold text-black hover:bg-orange-300">
                          <Edit className="h-3 w-3 mr-1" /> Edit
@@ -223,6 +246,39 @@ export default function FacilitiesPage() {
         )}
       </div>
       </div>
+
+      <Dialog open={!!qrFacility} onOpenChange={(o) => { if (!o) setQrFacility(null) }}>
+        <DialogContent className="bg-[#131C2E] border-white/10 text-white max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Venue Booking QR Codes</DialogTitle>
+            <DialogDescription className="text-slate-400">
+              Scan to open the Book at Venue page (login required).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 max-h-[60vh] overflow-y-auto">
+            {qrFacility?.courts?.length ? qrFacility.courts.map((court: any) => (
+              <div key={court.id} className="flex items-center gap-4 rounded-xl border border-white/10 bg-[#182238] p-3">
+                {qrCodes[court.id] && <img src={qrCodes[court.id]} alt={court.name} className="h-24 w-24 rounded-lg bg-white" />}
+                <div className="flex-1">
+                  <p className="font-bold">{court.name}</p>
+                  <p className="text-xs text-slate-400">{court.sportType}</p>
+                  <button className="mt-2 text-xs text-orange-400 underline" onClick={() => {
+                    const link = document.createElement("a")
+                    link.download = `${qrFacility.name}-${court.name}-qr.png`
+                    link.href = qrCodes[court.id]
+                    link.click()
+                  }}>Download</button>
+                </div>
+              </div>
+            )) : (
+              <p className="text-sm text-slate-400">No courts found for this facility.</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="border-white/10 text-white" onClick={() => setQrFacility(null)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!deleteId} onOpenChange={(o) => { if (!o) setDeleteId(null) }}>
         <DialogContent className="bg-[#131C2E] border-white/10 text-white">
