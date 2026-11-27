@@ -35,6 +35,7 @@ export default function BookAtVenuePage() {
   const [duration, setDuration] = useState(60)
   const [result, setResult] = useState<any>(null)
   const [error, setError] = useState("")
+  const [pending, setPending] = useState<any>(null)
 
   const { data: profile } = trpc.auth.getProfile.useQuery(undefined, { enabled: !!session })
   const { data: sportTypesData } = trpc.facilities.sportTypes.useQuery()
@@ -42,7 +43,7 @@ export default function BookAtVenuePage() {
   const { data: facilitiesData } = trpc.facilities.list.useQuery({ page: 1, limit: 20 })
 
   const walkIn = trpc.bookings.walkIn.useMutation({
-    onSuccess: (data) => { setResult(data); setError("") },
+    onSuccess: (data) => { setResult(data); setError(""); setPending(null) },
     onError: (e) => setError(e.message),
   })
 
@@ -99,7 +100,7 @@ export default function BookAtVenuePage() {
           <div className="ml-auto flex items-center gap-3">
             <div className="flex items-center gap-2">
               <label className="text-xs text-slate-400">Duration (min)</label>
-              <input type="number" value={duration} onChange={(e) => setDuration(Number(e.target.value))} min={1} max={240} className="w-20 rounded-lg border border-white/10 bg-[#121b24] px-2 py-1 text-sm text-white" />
+              <input type="number" value={duration} onChange={(e) => setDuration(Number(e.target.value))} min={30} max={240} step={30} className="w-20 rounded-lg border border-white/10 bg-[#121b24] px-2 py-1 text-sm text-white" />
             </div>
           </div>
           <Link href="/notifications" aria-label="Notifications" className="relative rounded-full border border-white/10 bg-[#121b24] p-2.5 text-slate-300">
@@ -151,6 +152,25 @@ export default function BookAtVenuePage() {
             </div>
           )}
           {error && <p className="text-sm text-red-400">{error}</p>}
+
+          {pending && (
+            <div className="rounded-2xl border border-orange-400/30 bg-[#131C2E] p-5 space-y-3">
+              <h3 className="text-lg font-bold text-orange-400">Confirm Booking</h3>
+              <p className="text-sm text-slate-300">Venue: {pending.facility.name}</p>
+              <p className="text-sm text-slate-300">Court: {pending.card.courtName}</p>
+              <p className="text-sm text-slate-300">Sport: {pending.card.sport}</p>
+              <p className="text-sm text-slate-300">Start: {new Date().toLocaleTimeString()}</p>
+              <p className="text-sm text-slate-300">End: {new Date(Date.now() + pending.duration * 60000).toLocaleTimeString()}</p>
+              <p className="text-sm text-slate-300">Duration: {pending.duration} min</p>
+              <p className="text-sm text-lime-300 font-bold">Amount: ₹{((pending.card.price * pending.duration) / 60).toFixed(2)}</p>
+              <div className="flex gap-3 pt-2">
+                <Button variant="outline" className="flex-1" onClick={() => setPending(null)}>Cancel</Button>
+                <Button className="flex-1 bg-orange-400 font-bold text-black hover:bg-orange-300" disabled={walkIn.isPending} onClick={() => walkIn.mutate({ facilityId: pending.facility.id, durationMinutes: pending.duration })}>
+                  {walkIn.isPending ? "Booking..." : "Confirm Booking"}
+                </Button>
+              </div>
+            </div>
+          )}
 
           <div className="mb-4 flex items-center gap-3">
             <div className="relative flex-1 max-w-lg">
@@ -212,8 +232,8 @@ export default function BookAtVenuePage() {
                                 <MapPin className="h-4 w-4" />
                               </a>
                             </Button>
-                            <Button size="sm" className="rounded-lg bg-orange-400 font-bold text-black hover:bg-orange-300 px-6" disabled={walkIn.isPending} onClick={() => walkIn.mutate({ facilityId: facility.id, durationMinutes: duration })}>
-                              {walkIn.isPending ? "Booking..." : "Book at Venue"}
+                            <Button size="sm" className="rounded-lg bg-orange-400 font-bold text-black hover:bg-orange-300 px-6" onClick={() => setPending({ facility, card, duration })}>
+                              Book at Venue
                             </Button>
                           </div>
                         </div>
