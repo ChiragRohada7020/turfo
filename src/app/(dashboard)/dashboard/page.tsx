@@ -253,9 +253,7 @@ function PlayerDashboard({ session, upcoming, myBooking, isLoading, setQrBooking
   const profileCoords = (profile?.latitude && profile?.longitude) ? { lat: profile.latitude, lng: profile.longitude } : null
   const activeCoords = (coords && coords.lat && coords.lng) ? coords : profileCoords
   const { data: facilitiesData, isLoading: isLoadingTurfs } = trpc.facilities.list.useQuery(
-    activeCoords
-      ? { latitude: activeCoords.lat, longitude: activeCoords.lng, radiusKm: 50, limit: 20 }
-      : { city: profile?.city || undefined, limit: 20 }
+    { city: profile?.city || undefined, limit: 20 }
   )
   const allTurfs = facilitiesData?.facilities ?? []
   const nearbyTurfs = []
