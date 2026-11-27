@@ -1386,6 +1386,8 @@ export const appRouter = createTRPCRouter({
         facilityId: z.string(),
         courtId: z.string().optional(),
         durationMinutes: z.number().min(1).max(240),
+        latitude: z.number().optional(),
+        longitude: z.number().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const facility = await prisma.facility.findUnique({ where: { id: input.facilityId }, include: { courts: { where: { isActive: true } }, owner: { select: { name: true, phone: true } } } })
@@ -1395,6 +1397,20 @@ export const appRouter = createTRPCRouter({
           ? facility.courts.find((c) => c.id === input.courtId)
           : facility.courts[0]
         if (!court) throw new TRPCError({ code: "BAD_REQUEST", message: "No court available" })
+
+        // Verify player is at the venue (within 1 km)
+        if (input.latitude != null && input.longitude != null && facility.latitude != null && facility.longitude != null && !(facility.latitude === 0 && facility.longitude === 0)) {
+          const toRad = (d: number) => (d * Math.PI) / 180
+          const R = 6371
+          const dLat = toRad(facility.latitude - input.latitude)
+          const dLon = toRad(facility.longitude - input.longitude)
+          const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(input.latitude)) * Math.cos(toRad(facility.latitude)) * Math.sin(dLon / 2) ** 2
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+          const dist = R * c
+          if (dist > 1) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "You are not at the venue" })
+          }
+        }
 
         const now = new Date()
         // Prevent booking if the court is currently occupied

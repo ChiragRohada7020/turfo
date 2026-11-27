@@ -67,7 +67,7 @@ export default function BookAtVenuePage() {
   const lng = (rawLng && rawLng !== 0) ? rawLng : null
   const isOwner = session?.user?.role === "OWNER"
   const ownerFacilities = trpc.facilities.myFacilities.useQuery(undefined, { enabled: !!session && isOwner })
-  const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), ...(lat != null ? { latitude: lat } : {}), ...(lng != null ? { longitude: lng } : {}), radiusKm: 1, page: 1, limit: 20 }, { enabled: !!session && !isOwner })
+  const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), ...(lat != null ? { latitude: lat } : {}), ...(lng != null ? { longitude: lng } : {}), radiusKm: 1, page: 1, limit: 20 }, { enabled: !!session && !isOwner && (!!city || (lat != null && lng != null)) })
   const facilitiesData = isOwner ? { facilities: ownerFacilities.data || [] } : publicFacilities.data
 
   const slotsQuery = trpc.courts.availability.useQuery({ courtId: slotsCourt?.courtId || "", date: today }, { enabled: !!slotsCourt })
@@ -237,7 +237,7 @@ export default function BookAtVenuePage() {
                 <p className="text-sm text-lime-300 font-bold">Amount: ₹{((pending.card.price * pending.duration) / 60).toFixed(2)}</p>
                 <div className="flex gap-3 pt-2">
                   <Button variant="outline" className="flex-1" onClick={() => setPending(null)}>Cancel</Button>
-                  <Button className="flex-1 bg-orange-400 font-bold text-black hover:bg-orange-300" disabled={walkIn.isPending} onClick={() => walkIn.mutate({ facilityId: pending.facility.id, durationMinutes: pending.duration })}>
+                  <Button className="flex-1 bg-orange-400 font-bold text-black hover:bg-orange-300" disabled={walkIn.isPending} onClick={() => walkIn.mutate({ facilityId: pending.facility.id, durationMinutes: pending.duration, latitude: lat ?? undefined, longitude: lng ?? undefined })}>
                     {walkIn.isPending ? "Booking..." : "Start Now"}
                   </Button>
                 </div>
