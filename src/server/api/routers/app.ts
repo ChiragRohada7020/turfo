@@ -2703,6 +2703,8 @@ payments: createTRPCRouter({
         // AI-generate a task description for unlocking
         let taskTitle = `Complete tasks to unlock ${offer.title}`
         let taskDescription = `Complete the required tasks to avail ${offer.title}.`
+        let availInstructions = ""
+        try { const fs = await import("fs"); const path = await import("path"); const data = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "offer-ai-instructions.json"), "utf8")); availInstructions = data.avail || "" } catch {}
         const apiKey = process.env.KILO_API_KEY
         if (apiKey) {
           try {
@@ -2713,7 +2715,7 @@ payments: createTRPCRouter({
                 model: process.env.KILO_MODEL || "kilo-auto/small",
                 messages: [
                   { role: "system", content: "You generate a short task title and description for unlocking a sponsor offer. Return strict JSON: {title, description}." },
-                  { role: "user", content: `Offer: ${offer.title}. ${offer.description || ""}. Generate a task to unlock it.` },
+                  { role: "user", content: `Offer: ${offer.title}. ${offer.description || ""}. Admin instructions: ${availInstructions}. Generate a task to unlock it.` },
                 ],
                 temperature: 0.4,
               }),
