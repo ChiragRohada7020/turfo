@@ -223,6 +223,7 @@ export default function OffersPage() {
                         <p className="mt-1 text-[10px] text-slate-500">Valid till {offer.validTo ? new Date(offer.validTo).toLocaleDateString() : "-"}</p>
                         {offer.minBookingAmount > 0 && <p className="text-[10px] text-slate-500">Min booking: ₹{offer.minBookingAmount}</p>}
                         {offer.maxDiscount ? <p className="text-[10px] text-slate-500">Max discount: ₹{offer.maxDiscount}</p> : null}
+                        {offer.maxUses != null && <p className="text-[10px] text-slate-500">Coupons: {Math.max(0, (offer.maxUses || 0) - (offer.usedCount || 0))} left of {offer.maxUses}</p>}
                         {(offer.sponsor?.user?.city || offer.targetCity) && (
                           <a
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([offer.sponsor?.user?.city || offer.targetCity, offer.sponsor?.user?.state].filter(Boolean).join(", "))}`}
