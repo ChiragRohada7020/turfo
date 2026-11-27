@@ -21,6 +21,7 @@ import {
   Trophy,
   Search,
   Loader2,
+  QrCode,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -550,7 +551,7 @@ export default function BookingsPage() {
                               )}
 
                             {/* QR verification */}
-                            {booking.status === "CONFIRMED" && booking.verificationCode && booking.userId !== booking.facility?.ownerId && (
+                            {booking.status === "CONFIRMED" && booking.verificationCode && booking.userId === session?.user?.id && (
                                 <button
                                   onClick={() => {
                                     setQrBooking(booking)
@@ -574,6 +575,12 @@ export default function BookingsPage() {
                                   </span>
                                 </button>
                               )}
+
+                            {booking.status === "CONFIRMED" && isOwner && booking.facility?.ownerId === session?.user?.id && booking.userId !== session?.user?.id && (
+                              <Link href="/dashboard/verify?scan=1" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-orange-400/30 bg-orange-400/[0.04] px-4 py-3 font-bold text-orange-400 transition hover:bg-orange-400/[0.08]">
+                                <QrCode className="h-5 w-5" /> Scan QR
+                              </Link>
+                            )}
 
                             {booking.status === "CONFIRMED" && isOwner && booking.facility?.ownerId === session?.user?.id && booking.userId !== session?.user?.id && (
                               <button
