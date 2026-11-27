@@ -220,25 +220,46 @@ export default function SponsorOffersPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-orange-400/20 bg-gradient-to-br from-orange-400/5 to-emerald-500/5 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Live Preview</p>
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="font-mono text-lg font-bold text-orange-300">{newOffer.code || "CODE"}</p>
-                        <p className="text-sm font-semibold text-white truncate">{newOffer.title || "Offer title"}</p>
-                        <p className="text-xs text-slate-400 mt-1 line-clamp-2">{newOffer.description || "Description"}</p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-3xl font-black text-orange-400">
-                          {newOffer.discountType === "PERCENTAGE" ? `${newOffer.discountValue}%` : `₹${newOffer.discountValue}`}
-                        </p>
-                        <p className="text-[10px] text-slate-500">OFF</p>
-                      </div>
+                  <div className="rounded-2xl border border-orange-400/20 bg-gradient-to-br from-[#1a2a1e] via-[#131C2E] to-[#1a1e2a] p-5 shadow-lg">
+                    <div className="flex items-center justify-between mb-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-400">Live Preview</p>
+                      <span className="rounded-full bg-orange-400/10 px-2 py-0.5 text-[10px] font-bold text-orange-400">{newOffer.code || "CODE"}</span>
                     </div>
                     {newOffer.imageUrl && (
-                      <img src={newOffer.imageUrl} alt="preview" className="mt-3 h-28 w-full object-cover rounded-lg border border-white/10" />
+                      <img src={newOffer.imageUrl} alt="preview" className="mb-3 h-32 w-full object-cover rounded-xl border border-white/10" />
                     )}
-                    <p className="mt-3 text-[10px] text-slate-500">Valid for {newOffer.validityDays} days after redemption · {newOffer.couponCount} coupons</p>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-lg font-black text-white">{newOffer.title || "Offer title"}</h3>
+                        <p className="mt-1 text-xs text-slate-400 line-clamp-3">{newOffer.description || "Description"}</p>
+                        {newOffer.terms && <p className="mt-2 text-[10px] text-slate-500 line-clamp-2">Terms: {newOffer.terms}</p>}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-4xl font-black text-orange-400 leading-none">
+                          {newOffer.discountType === "PERCENTAGE" ? `${newOffer.discountValue}%` : `₹${newOffer.discountValue}`}
+                        </p>
+                        <p className="text-[10px] font-bold text-slate-400 mt-1">OFF</p>
+                      </div>
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-2 text-[10px]">
+                      <div className="rounded-lg bg-white/5 p-2">
+                        <p className="text-slate-500">Min booking</p>
+                        <p className="font-bold text-white">₹{newOffer.minBookingAmount || 0}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2">
+                        <p className="text-slate-500">Max discount</p>
+                        <p className="font-bold text-white">{newOffer.maxDiscount ? `₹${newOffer.maxDiscount}` : "No cap"}</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2">
+                        <p className="text-slate-500">Validity</p>
+                        <p className="font-bold text-white">{newOffer.validityDays} days</p>
+                      </div>
+                      <div className="rounded-lg bg-white/5 p-2">
+                        <p className="text-slate-500">Coupons</p>
+                        <p className="font-bold text-white">{newOffer.couponCount}</p>
+                      </div>
+                    </div>
+                    {(newOffer as any).targetCity && <p className="mt-3 text-[10px] text-slate-500">Target city: {(newOffer as any).targetCity}</p>}
                   </div>
 
                   <div className="flex justify-end gap-2 pt-2">

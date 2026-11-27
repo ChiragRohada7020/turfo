@@ -221,6 +221,8 @@ export default function OffersPage() {
                         </button>
                         <p className="mt-1 text-xs text-slate-400">{offer.description || offer.subtitle}</p>
                         <p className="mt-1 text-[10px] text-slate-500">Valid till {offer.validTo ? new Date(offer.validTo).toLocaleDateString() : "-"}</p>
+                        {offer.minBookingAmount > 0 && <p className="text-[10px] text-slate-500">Min booking: ₹{offer.minBookingAmount}</p>}
+                        {offer.maxDiscount ? <p className="text-[10px] text-slate-500">Max discount: ₹{offer.maxDiscount}</p> : null}
                         {(offer.sponsor?.user?.city || offer.targetCity) && (
                           <a
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([offer.sponsor?.user?.city || offer.targetCity, offer.sponsor?.user?.state].filter(Boolean).join(", "))}`}
