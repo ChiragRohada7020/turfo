@@ -34,6 +34,7 @@ export default function BookAtVenuePage() {
   const [activeFilter, setActiveFilter] = useState("All Sports")
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [geoCity, setGeoCity] = useState("")
+  const [geoCoords, setGeoCoords] = useState<{lat:number;lng:number}|null>(null)
   const [duration, setDuration] = useState(60)
   const [result, setResult] = useState<any>(null)
   const today = new Date().toISOString().slice(0, 10)
@@ -46,6 +47,7 @@ export default function BookAtVenuePage() {
   useEffect(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) return
     navigator.geolocation.getCurrentPosition(async (pos) => {
+      setGeoCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude })
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&accept-language=en`)
         const data = await res.json()
@@ -59,9 +61,11 @@ export default function BookAtVenuePage() {
   const { data: sportTypesData } = trpc.facilities.sportTypes.useQuery()
   const { data: unreadNotifications } = trpc.notifications.list.useQuery({ isRead: false, limit: 1 }, { enabled: !!session })
   const city = geoCity || profile?.city || ""
+  const lat = geoCoords?.lat ?? profile?.latitude ?? null
+  const lng = geoCoords?.lng ?? profile?.longitude ?? null
   const isOwner = session?.user?.role === "OWNER"
   const ownerFacilities = trpc.facilities.myFacilities.useQuery(undefined, { enabled: !!session && isOwner })
-  const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), page: 1, limit: 20 }, { enabled: !!session && !isOwner })
+  const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), ...(lat != null ? { latitude: lat } : {}), ...(lng != null ? { longitude: lng } : {}), radiusKm: 1, page: 1, limit: 20 }, { enabled: !!session && !isOwner })
   const facilitiesData = isOwner ? { facilities: ownerFacilities.data || [] } : publicFacilities.data
 
   const slotsQuery = trpc.courts.availability.useQuery({ courtId: slotsCourt?.courtId || "", date: today }, { enabled: !!slotsCourt })
