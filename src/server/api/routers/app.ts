@@ -958,7 +958,7 @@ export const appRouter = createTRPCRouter({
           date
         )
 
-        return { slots, isBlocked: false }
+        return { slots, isBlocked: false, booked: bookings.map((b: any) => ({ start: b.startTime, end: b.endTime })) }
       }),
   }),
 

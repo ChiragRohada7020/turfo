@@ -35,14 +35,17 @@ export default function BookAtVenuePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [duration, setDuration] = useState(60)
   const [result, setResult] = useState<any>(null)
+  const today = new Date().toISOString().slice(0, 10)
   const [error, setError] = useState("")
   const [pending, setPending] = useState<any>(null)
+  const [slotsCourt, setSlotsCourt] = useState<any>(null)
 
   const { data: profile } = trpc.auth.getProfile.useQuery(undefined, { enabled: !!session })
   const { data: sportTypesData } = trpc.facilities.sportTypes.useQuery()
   const { data: unreadNotifications } = trpc.notifications.list.useQuery({ isRead: false, limit: 1 }, { enabled: !!session })
   const { data: facilitiesData } = trpc.facilities.list.useQuery({ page: 1, limit: 20 })
 
+  const slotsQuery = trpc.courts.availability.useQuery({ courtId: slotsCourt?.courtId || "", date: today }, { enabled: !!slotsCourt })
   const walkIn = trpc.bookings.walkIn.useMutation({
     onSuccess: (data) => { setResult(data); setError(""); setPending(null) },
     onError: (e) => { setError(e.message); toast({ title: "Not available", description: e.message, variant: "destructive" }) },
@@ -154,6 +157,39 @@ export default function BookAtVenuePage() {
           )}
           {error && <p className="text-sm text-red-400">{error}</p>}
 
+          {slotsCourt && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+              <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#131C2E] p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+                <h3 className="text-xl font-bold text-orange-400">Slots — {slotsCourt.courtName}</h3>
+                <p className="text-sm text-slate-400">{slotsCourt.facilityName}</p>
+                {slotsQuery.isLoading && <p className="text-sm text-slate-400">Loading slots...</p>}
+                {!slotsQuery.isLoading && (
+                  <>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-300 mb-1">Available</p>
+                      <div className="flex flex-wrap gap-2">
+                        {(slotsQuery.data?.slots || []).map((sl: any, i: number) => (
+                          <span key={i} className="rounded-lg bg-lime-500/20 text-lime-300 px-2 py-1 text-xs">{sl.startTime || sl.start} - {sl.endTime || sl.end}</span>
+                        ))}
+                        {(slotsQuery.data?.slots || []).length === 0 && <span className="text-xs text-slate-500">None</span>}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-300 mb-1">Booked</p>
+                      <div className="flex flex-wrap gap-2">
+                        {(slotsQuery.data?.booked || []).map((b: any, i: number) => (
+                          <span key={i} className="rounded-lg bg-red-500/20 text-red-300 px-2 py-1 text-xs">{new Date(b.start).toLocaleTimeString()} - {new Date(b.end).toLocaleTimeString()}</span>
+                        ))}
+                        {(slotsQuery.data?.booked || []).length === 0 && <span className="text-xs text-slate-500">None</span>}
+                      </div>
+                    </div>
+                  </>
+                )}
+                <Button className="w-full" onClick={() => setSlotsCourt(null)}>Close</Button>
+              </div>
+            </div>
+          )}
+
           {pending && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
               <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#131C2E] p-6 space-y-4">
@@ -239,10 +275,8 @@ export default function BookAtVenuePage() {
                         <div className="mt-3 flex items-center justify-between">
                           {card.price ? <p className="text-lg font-bold text-lime-300">{formatCurrency(card.price)}<span className="text-xs font-normal text-slate-500"> /hr</span></p> : null}
                           <div className="flex gap-2">
-                            <Button asChild size="sm" className="rounded-lg bg-blue-500 font-bold text-white hover:bg-blue-400" onClick={(e) => e.stopPropagation()}>
-                              <a href={facility.latitude && facility.longitude ? `https://www.google.com/maps/dir/?api=1&destination=${facility.latitude},${facility.longitude}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent((facility.address || "") + ", " + (facility.city || ""))}`} target="_blank" rel="noopener noreferrer">
-                                <MapPin className="h-4 w-4" />
-                              </a>
+                            <Button size="sm" className="rounded-lg bg-blue-500 font-bold text-white hover:bg-blue-400" onClick={(e) => { e.stopPropagation(); setSlotsCourt({ courtId: card.courtId, courtName: card.courtName, facilityName: facility.name }) }}>
+                              Slots
                             </Button>
                             <Button size="sm" className="rounded-lg bg-orange-400 font-bold text-black hover:bg-orange-300 px-6" onClick={() => setPending({ facility, card, duration })}>
                               Book at Venue
