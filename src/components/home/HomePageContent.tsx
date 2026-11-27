@@ -569,6 +569,7 @@ export default function HomePageContent() {
           <p className="text-xs text-slate-400">© {new Date().getFullYear()} Strikora. All rights reserved. Book · Play · Compete.</p>
           <div className="flex flex-wrap gap-5 text-xs font-semibold text-slate-500">
             <Link href="/search" className="hover:text-orange-600">Discover</Link>
+            <Link href="/blogs" className="hover:text-orange-600">Blog</Link>
             <Link href="/tournaments" className="hover:text-orange-600">Tournaments</Link>
             <Link href="/offers" className="hover:text-orange-600">Offers</Link>
           </div>
