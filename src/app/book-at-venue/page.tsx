@@ -47,7 +47,7 @@ export default function BookAtVenuePage() {
 
   const slotsQuery = trpc.courts.availability.useQuery({ courtId: slotsCourt?.courtId || "", date: today }, { enabled: !!slotsCourt })
   const walkIn = trpc.bookings.walkIn.useMutation({
-    onSuccess: (data) => { setResult(data); setError(""); setPending(null) },
+    onSuccess: (data) => { setResult(data); setError(""); setPending(null); toast({ title: "Booking successful", description: `Booked from ${new Date(data.startTime).toLocaleTimeString()} to ${new Date(data.endTime).toLocaleTimeString()}` }) },
     onError: (e) => { setError(e.message); toast({ title: "Not available", description: e.message, variant: "destructive" }) },
   })
 

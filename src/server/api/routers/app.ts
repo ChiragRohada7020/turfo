@@ -1389,7 +1389,7 @@ export const appRouter = createTRPCRouter({
         durationMinutes: z.number().min(1).max(240),
       }))
       .mutation(async ({ ctx, input }) => {
-        const facility = await prisma.facility.findUnique({ where: { id: input.facilityId }, include: { courts: { where: { isActive: true } } } })
+        const facility = await prisma.facility.findUnique({ where: { id: input.facilityId }, include: { courts: { where: { isActive: true } }, owner: { select: { name: true, phone: true } } } })
         if (!facility) throw new TRPCError({ code: "NOT_FOUND", message: "Facility not found" })
 
         const court = input.courtId
@@ -1453,8 +1453,9 @@ export const appRouter = createTRPCRouter({
           },
         })
 
-        // Notifications for owner and player
+        // Notifications + WhatsApp for owner and player
         try {
+          const player = await prisma.user.findUnique({ where: { id: ctx.session.user.id }, select: { name: true, phone: true } })
           if (facility.ownerId && facility.ownerId !== ctx.session.user.id) {
             await prisma.notification.create({
               data: {
@@ -1465,6 +1466,23 @@ export const appRouter = createTRPCRouter({
                 data: { bookingId: booking.id, facilityId: facility.id },
               },
             })
+            const ownerPhone = facility.owner?.phone
+            if (ownerPhone && player) {
+              const scannerUrl = `${process.env.NEXT_PUBLIC_APP_URL || "https://strikora.in"}/dashboard/verify?scan=1`
+              await sendBookingNotification(ownerPhone, {
+                facilityName: facility.name,
+                courtName: court.name,
+                playerName: player.name || "Player",
+                playerPhone: player.phone || "",
+                startTime: now,
+                endTime,
+                totalPrice: totalPrice,
+                duration: input.durationMinutes,
+                bookingId: booking.id,
+                notes: "Book at Venue",
+                scannerUrl,
+              }).catch((err) => console.error("[WhatsApp] Owner walk-in notification failed:", err.message))
+            }
           }
           await prisma.notification.create({
             data: {
@@ -1475,6 +1493,21 @@ export const appRouter = createTRPCRouter({
               data: { bookingId: booking.id, facilityId: facility.id },
             },
           })
+          if (player?.phone) {
+            await sendBookingConfirmationToPlayer(player.phone, {
+              facilityName: facility.name,
+              courtName: court.name,
+              facilityAddress: facility.address || null,
+              facilityLatitude: facility.latitude || null,
+              facilityLongitude: facility.longitude || null,
+              startTime: now,
+              endTime,
+              totalPrice: totalPrice,
+              duration: input.durationMinutes,
+              bookingId: booking.id,
+              verificationCode: booking.verificationCode,
+            }).catch((err) => console.error("[WhatsApp] Player walk-in confirmation failed:", err.message))
+          }
         } catch (e) {
           console.error("Failed to send walk-in notifications:", e)
         }
