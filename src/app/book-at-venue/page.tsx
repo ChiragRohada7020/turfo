@@ -33,6 +33,7 @@ export default function BookAtVenuePage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [activeFilter, setActiveFilter] = useState("All Sports")
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [geoCity, setGeoCity] = useState("")
   const [duration, setDuration] = useState(60)
   const [result, setResult] = useState<any>(null)
   const today = new Date().toISOString().slice(0, 10)
@@ -41,9 +42,24 @@ export default function BookAtVenuePage() {
   const [slotsCourt, setSlotsCourt] = useState<any>(null)
 
   const { data: profile } = trpc.auth.getProfile.useQuery(undefined, { enabled: !!session })
+  const updateProfile = trpc.auth.updateProfile.useMutation()
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&accept-language=en`)
+        const data = await res.json()
+        const addr = data?.address || {}
+        const rawCity = addr.city || addr.town || addr.village || addr.state_district || addr.county
+        const detected = rawCity ? rawCity.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : rawCity
+        if (detected) { setGeoCity(detected); try { await updateProfile.mutateAsync({ city: detected }) } catch {} }
+      } catch {}
+    }, () => {})
+  }, [])
   const { data: sportTypesData } = trpc.facilities.sportTypes.useQuery()
   const { data: unreadNotifications } = trpc.notifications.list.useQuery({ isRead: false, limit: 1 }, { enabled: !!session })
-  const { data: facilitiesData } = trpc.facilities.list.useQuery({ page: 1, limit: 20 })
+  const city = geoCity || profile?.city || ""
+  const { data: facilitiesData } = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), page: 1, limit: 20 })
 
   const slotsQuery = trpc.courts.availability.useQuery({ courtId: slotsCourt?.courtId || "", date: today }, { enabled: !!slotsCourt })
   const walkIn = trpc.bookings.walkIn.useMutation({
