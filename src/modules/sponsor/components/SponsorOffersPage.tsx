@@ -64,6 +64,11 @@ export default function SponsorOffersPage() {
     onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   })
 
+  const generateAvail = trpc.offers.generateAvailOffer.useMutation({
+    onSuccess: () => { toast({ title: "Avail offer created" }); refetch() },
+    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  })
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -348,6 +353,15 @@ export default function SponsorOffersPage() {
                           onClick={() => toggleOffer.mutate({ offerId: offer.id, isActive: !offer.isActive })}
                         >
                           {offer.isActive ? "Pause" : "Activate"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-[10px] border-white/10 text-white hover:bg-white/5"
+                          disabled={generateAvail.isPending}
+                          onClick={() => generateAvail.mutate({ offerId: offer.id, validityDays: 7 })}
+                        >
+                          {generateAvail.isPending ? "..." : "Generate Avail"}
                         </Button>
                       </div>
                     </div>

@@ -2692,6 +2692,87 @@ payments: createTRPCRouter({
         return offer
       }),
 
+    // Generate an "avail" offer from a sponsored offer (AI-assisted)
+    generateAvailOffer: sponsorProcedure
+      .input(z.object({ offerId: z.string(), validityDays: z.number().min(1).default(7) }))
+      .mutation(async ({ ctx, input }) => {
+        const offer = await prisma.offer.findUnique({ where: { id: input.offerId }, include: { sponsor: true } })
+        if (!offer) throw new Error("Offer not found")
+        if (offer.sponsor.userId !== ctx.session.user.id && ctx.session.user.role !== "ADMIN") throw new Error("Access denied")
+
+        // AI-generate a task description for unlocking
+        let taskTitle = `Complete tasks to unlock ${offer.title}`
+        let taskDescription = `Complete the required tasks to avail ${offer.title}.`
+        const apiKey = process.env.KILO_API_KEY
+        if (apiKey) {
+          try {
+            const res = await fetch(process.env.KILO_API_URL || "https://ai-gateway.kilo.ai/api/v1/chat/completions", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+              body: JSON.stringify({
+                model: process.env.KILO_MODEL || "kilo-auto/small",
+                messages: [
+                  { role: "system", content: "You generate a short task title and description for unlocking a sponsor offer. Return strict JSON: {title, description}." },
+                  { role: "user", content: `Offer: ${offer.title}. ${offer.description || ""}. Generate a task to unlock it.` },
+                ],
+                temperature: 0.4,
+              }),
+            })
+            const json = await res.json()
+            const content = json?.choices?.[0]?.message?.content
+            if (content) {
+              const cleaned = content.replace(/```json/g, "").replace(/```/g, "").trim()
+              const parsed = JSON.parse(cleaned)
+              if (parsed.title) taskTitle = String(parsed.title)
+              if (parsed.description) taskDescription = String(parsed.description)
+            }
+          } catch (e) {}
+        }
+
+        const availOffer = await prisma.offer.create({
+          data: {
+            sponsorId: offer.sponsorId,
+            code: `${offer.code}AVAIL`,
+            title: `${offer.title} (Avail)`,
+            description: offer.description,
+            discountType: offer.discountType,
+            discountValue: offer.discountValue,
+            minBookingAmount: offer.minBookingAmount,
+            maxDiscount: offer.maxDiscount,
+            validFrom: new Date(),
+            validTo: new Date(Date.now() + input.validityDays * 24 * 60 * 60 * 1000),
+            maxUses: offer.maxUses,
+            maxUsesPerUser: offer.maxUsesPerUser,
+            targetAudience: offer.targetAudience,
+            targetSport: offer.targetSport,
+            targetCity: offer.targetCity,
+            imageUrl: offer.imageUrl,
+            validityDays: input.validityDays,
+            isActive: true,
+          },
+        })
+
+        // Create a task for the sponsor user to unlock (global-ish)
+        await prisma.task.create({
+          data: {
+            title: taskTitle,
+            description: taskDescription,
+            type: "BOOK_TURFS",
+            category: "ENGAGEMENT",
+            target: 1,
+            rewardPoints: 0,
+            userId: ctx.session.user.id,
+            isActive: true,
+            status: "AVAILABLE",
+            startDate: new Date(),
+            expiresAt: new Date(Date.now() + input.validityDays * 24 * 60 * 60 * 1000),
+            completionCriteria: { type: "completed_bookings", count: 1 },
+          },
+        })
+
+        return availOffer
+      }),
+
     // Update offer (sponsor)
     update: sponsorProcedure
       .input(z.object({
