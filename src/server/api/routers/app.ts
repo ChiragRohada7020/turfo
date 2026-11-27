@@ -1453,6 +1453,32 @@ export const appRouter = createTRPCRouter({
           },
         })
 
+        // Notifications for owner and player
+        try {
+          if (facility.ownerId && facility.ownerId !== ctx.session.user.id) {
+            await prisma.notification.create({
+              data: {
+                userId: facility.ownerId,
+                type: "BOOKING_CONFIRMED",
+                title: "New Walk-in Booking",
+                message: `New Book at Venue booking for ${facility.name} (${input.durationMinutes} min) starting now.`,
+                data: { bookingId: booking.id, facilityId: facility.id },
+              },
+            })
+          }
+          await prisma.notification.create({
+            data: {
+              userId: ctx.session.user.id,
+              type: "BOOKING_CONFIRMED",
+              title: "Booking Confirmed",
+              message: `Your Book at Venue booking at ${facility.name} is confirmed for ${input.durationMinutes} min starting now.`,
+              data: { bookingId: booking.id, facilityId: facility.id },
+            },
+          })
+        } catch (e) {
+          console.error("Failed to send walk-in notifications:", e)
+        }
+
         return { booking, startTime: now, endTime, duration: input.durationMinutes, totalPrice, maxDuration }
       }),
 
