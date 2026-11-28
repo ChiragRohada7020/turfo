@@ -12,9 +12,9 @@ export default function AdminUsersPage() {
   const { data, isLoading } = trpc.admin.users.useQuery({ page, limit: 20, role: role ? (role as any) : undefined })
 
   return (
-    <div className="min-h-screen bg-[#070d12] text-white p-6">
+    <div className="min-h-screen bg-[#070d12] text-white p-4 sm:p-6">
       <h1 className="text-2xl font-bold mb-4">Users</h1>
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         {["", "PLAYER", "OWNER", "SPONSOR", "ADMIN"].map((r) => (
           <Button key={r} size="sm" variant={role === r ? "default" : "outline"} onClick={() => { setRole(r); setPage(1) }} className={role === r ? "bg-orange-400 text-black" : "border-white/10 text-white"}>
             {r || "All"}
@@ -22,30 +22,47 @@ export default function AdminUsersPage() {
         ))}
       </div>
       <Card className="bg-[#131C2E] border-white/10">
-        <CardContent className="p-4">
+        <CardContent className="p-3 sm:p-4">
           {isLoading && <p className="text-slate-400">Loading...</p>}
-          <table className="w-full text-sm">
-            <thead className="text-slate-400">
-              <tr>
-                <th className="text-left py-2">Name</th>
-                <th className="text-left py-2">Email</th>
-                <th className="text-left py-2">Phone</th>
-                <th className="text-left py-2">Role</th>
-                <th className="text-left py-2">Verified</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data?.users || []).map((u: any) => (
-                <tr key={u.id} className="border-t border-white/5">
-                  <td className="py-2">{u.name || "-"}</td>
-                  <td className="py-2">{u.email || "-"}</td>
-                  <td className="py-2">{u.phone || "-"}</td>
-                  <td className="py-2"><Badge className="bg-white/10 text-white">{u.role}</Badge></td>
-                  <td className="py-2">{u.isVerified ? "Yes" : "No"}</td>
+          {/* Desktop table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-slate-400">
+                <tr>
+                  <th className="text-left py-2">Name</th>
+                  <th className="text-left py-2">Email</th>
+                  <th className="text-left py-2">Phone</th>
+                  <th className="text-left py-2">Role</th>
+                  <th className="text-left py-2">Verified</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {(data?.users || []).map((u: any) => (
+                  <tr key={u.id} className="border-t border-white/5">
+                    <td className="py-2">{u.name || "-"}</td>
+                    <td className="py-2">{u.email || "-"}</td>
+                    <td className="py-2">{u.phone || "-"}</td>
+                    <td className="py-2"><Badge className="bg-white/10 text-white">{u.role}</Badge></td>
+                    <td className="py-2">{u.isVerified ? "Yes" : "No"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* Mobile cards */}
+          <div className="md:hidden space-y-3">
+            {(data?.users || []).map((u: any) => (
+              <div key={u.id} className="rounded-xl border border-white/10 bg-[#182238] p-3">
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-white">{u.name || "-"}</p>
+                  <Badge className="bg-white/10 text-white">{u.role}</Badge>
+                </div>
+                <p className="text-xs text-slate-400 mt-1">{u.email || "-"}</p>
+                <p className="text-xs text-slate-400">{u.phone || "-"}</p>
+                <p className="text-xs text-slate-500 mt-1">Verified: {u.isVerified ? "Yes" : "No"}</p>
+              </div>
+            ))}
+          </div>
           <div className="mt-4 flex items-center justify-between">
             <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="border-white/10 text-white">Prev</Button>
             <span className="text-xs text-slate-400">Page {data?.page || 1} of {data?.totalPages || 1}</span>
