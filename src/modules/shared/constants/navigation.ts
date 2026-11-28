@@ -70,7 +70,7 @@ export const ADMIN_NAV: NavItem[] = [
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "Facilities", href: "/admin/facilities", icon: Building2 },
   { name: "Payouts", href: "/admin?tab=payouts", icon: Wallet },
-  { name: "Pending Owners", href: "/admin?tab=pending", icon: ShieldCheck },
+  { name: "Pending Owners", href: "/admin/pending-owners", icon: ShieldCheck },
   { name: "WhatsApp OTP", href: "/admin/whatsapp", icon: Phone },
   { name: "Website QR", href: "/admin/website-qr", icon: QrCode },
   { name: "Settings", href: "/admin?tab=settings", icon: Settings },
