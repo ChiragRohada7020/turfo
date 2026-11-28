@@ -84,6 +84,5 @@ export default function PendingOwnersPage() {
         </div>
       </div>
     </div>
-    </div>
   )
 }
