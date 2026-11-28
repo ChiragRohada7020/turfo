@@ -18,7 +18,9 @@ export default function AdminUsersPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [page, setPage] = useState(1)
   const [role, setRole] = useState<string>("")
-  const { data, isLoading } = trpc.admin.users.useQuery({ page, limit: 20, role: role ? (role as any) : undefined })
+  const [search, setSearch] = useState("")
+  const [searchInput, setSearchInput] = useState("")
+  const { data, isLoading } = trpc.admin.users.useQuery({ page, limit: 20, role: role ? (role as any) : undefined, search: search || undefined })
   const { data: playersData } = trpc.admin.users.useQuery({ page: 1, limit: 1, role: "PLAYER" })
   const { data: ownersData } = trpc.admin.users.useQuery({ page: 1, limit: 1, role: "OWNER" })
   const { data: sponsorsData } = trpc.admin.users.useQuery({ page: 1, limit: 1, role: "SPONSOR" })
@@ -60,6 +62,10 @@ export default function AdminUsersPage() {
         </header>
         <div className="p-4 sm:p-6">
       <h1 className="text-2xl font-bold mb-4">Users</h1>
+      <div className="mb-4 flex gap-2">
+        <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { setSearch(searchInput); setPage(1) } }} placeholder="Search by name, email or phone..." className="flex-1 rounded-xl border border-white/10 bg-[#131C2E] px-3 py-2 text-sm text-white outline-none focus:border-orange-400/50" />
+        <Button size="sm" className="bg-orange-400 text-black font-bold" onClick={() => { setSearch(searchInput); setPage(1) }}>Search</Button>
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
         <div className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
           <p className="text-xs text-slate-400">Total Players</p>
@@ -99,7 +105,7 @@ export default function AdminUsersPage() {
               <tbody>
                 {(data?.users || []).map((u: any) => (
                   <tr key={u.id} className="border-t border-white/5">
-                    <td className="py-2">{u.name || "-"}</td>
+                    <td className="py-2"><a href={`/admin/users/${u.id}`} className="text-orange-400 hover:underline">{u.name || "-"}</a></td>
                     <td className="py-2">{u.email || "-"}</td>
                     <td className="py-2">{u.phone || "-"}</td>
                     <td className="py-2"><Badge className="bg-white/10 text-white">{u.role}</Badge></td>
@@ -114,7 +120,7 @@ export default function AdminUsersPage() {
             {(data?.users || []).map((u: any) => (
               <div key={u.id} className="rounded-xl border border-white/10 bg-[#182238] p-3">
                 <div className="flex items-center justify-between">
-                  <p className="font-semibold text-white">{u.name || "-"}</p>
+                  <a href={`/admin/users/${u.id}`} className="font-semibold text-orange-400 hover:underline">{u.name || "-"}</a>
                   <Badge className="bg-white/10 text-white">{u.role}</Badge>
                 </div>
                 <p className="text-xs text-slate-400 mt-1">{u.email || "-"}</p>

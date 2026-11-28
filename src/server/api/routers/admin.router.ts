@@ -5,10 +5,17 @@ import { Role, BookingStatus, PaymentStatus, PayoutStatus, Prisma } from "@prism
 
 export const adminRouter = createTRPCRouter({
     users: adminProcedure
-      .input(z.object({ page: z.number().default(1), limit: z.number().default(20), role: z.nativeEnum(Role).optional() }))
+      .input(z.object({ page: z.number().default(1), limit: z.number().default(20), role: z.nativeEnum(Role).optional(), search: z.string().optional() }))
       .query(async ({ input }) => {
         const where: Prisma.UserWhereInput = {}
         if (input.role) where.role = input.role
+        if (input.search) {
+          where.OR = [
+            { name: { contains: input.search, mode: "insensitive" } },
+            { email: { contains: input.search, mode: "insensitive" } },
+            { phone: { contains: input.search, mode: "insensitive" } },
+          ]
+        }
 
         const [users, total] = await Promise.all([
           prisma.user.findMany({
@@ -22,6 +29,29 @@ export const adminRouter = createTRPCRouter({
         ])
 
         return { users, total, page: input.page, totalPages: Math.ceil(total / input.limit) }
+      }),
+
+    getUser: adminProcedure
+      .input(z.object({ userId: z.string() }))
+      .query(async ({ input }) => {
+        const user = await prisma.user.findUnique({
+          where: { id: input.userId },
+          select: {
+            id: true, name: true, email: true, phone: true, role: true, isPhoneVerified: true, isVerified: true, createdAt: true, city: true, state: true, avatarUrl: true, cibilScore: true,
+            bookings: {
+              select: { id: true, status: true, startTime: true, endTime: true, totalPrice: true, duration: true, facility: { select: { name: true, city: true } } },
+              orderBy: { startTime: "desc" },
+              take: 50,
+            },
+            reviews: { select: { id: true, rating: true, comment: true, createdAt: true, facility: { select: { name: true } } } },
+            _count: { select: { bookings: true, reviews: true } },
+          },
+        })
+        if (!user) throw new Error("User not found")
+        const completedBookings = user.bookings.filter((b: any) => b.status === "COMPLETED")
+        const totalMinutes = user.bookings.reduce((sum: number, b: any) => sum + (b.duration || 0), 0)
+        const sports = Array.from(new Set(user.bookings.map((b: any) => b.facility?.name).filter(Boolean)))
+        return { user, completedBookings: completedBookings.length, totalMinutes, sports }
       }),
 
     facilities: adminProcedure
