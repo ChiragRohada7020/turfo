@@ -66,6 +66,13 @@ export function MobileBottomNav() {
           { name: "Verify", href: "/dashboard/verify-offer", icon: QrCode },
           { name: "Profile", href: "/dashboard/settings", icon: User },
         ]
+      : role === "ADMIN"
+      ? [
+          { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
+          { name: "Users", href: "/admin/users", icon: Users },
+          { name: "Facilities", href: "/admin?tab=facilities", icon: Building2 },
+          { name: "Settings", href: "/admin?tab=settings", icon: Settings },
+        ]
       : [
           { name: "Home", href: "/", icon: Home },
           { name: "Search", href: "/search", icon: Search },
