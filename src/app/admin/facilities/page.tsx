@@ -6,10 +6,16 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { useSession } from "next-auth/react"
+import Link from "next/link"
+import { Menu, Bell, ChevronDown, LogOut } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { signOut } from "next-auth/react"
 import { Badge } from "@/components/ui/badge"
 
 export default function AdminFacilitiesPage() {
   const { data: session } = useSession()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [page, setPage] = useState(1)
   const { data, isLoading } = trpc.admin.facilities.useQuery({ page, limit: 20 })
   const { data: activeData } = trpc.admin.facilities.useQuery({ page: 1, limit: 1, isActive: true })

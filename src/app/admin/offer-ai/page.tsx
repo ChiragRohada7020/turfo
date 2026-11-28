@@ -51,4 +51,3 @@ export default function OfferAiInstructionsPage() {
     </div>
   )
 }
-EOF
