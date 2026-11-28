@@ -104,32 +104,46 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              name: "Strikora",
-              url: "https://strikora.in",
-              logo: "https://strikora.in/og-image.png",
-              description: "Book sports turfs, courts and facilities near you. Join tournaments and earn rewards.",
-              sameAs: [],
-            }),
+            __html: JSON.stringify([
+              {
+                "@context": "https://schema.org",
+                "@type": "Organization",
+                name: "Strikora",
+                url: "https://strikora.in",
+                logo: "https://strikora.in/og-image.png",
+                description: "Book sports turfs, courts and facilities near you. Join tournaments and earn rewards.",
+                sameAs: [],
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                name: "Strikora",
+                url: "https://strikora.in",
+                potentialAction: {
+                  "@type": "SearchAction",
+                  target: "https://strikora.in/search?q={search_term_string}",
+                  "query-input": "required name=search_term_string",
+                },
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "LocalBusiness",
+                name: "Strikora",
+                url: "https://strikora.in",
+                address: {
+                  "@type": "PostalAddress",
+                  addressLocality: "Pachora",
+                  addressRegion: "Maharashtra",
+                  addressCountry: "IN",
+                },
+                description: "Sports turf booking, gaming zones and sports facilities platform.",
+              },
+            ]),
           }}
         />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="theme-color" content="#0B1020" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Organization",
-            "name": "Strikora",
-            "url": "https://strikora.in",
-            "logo": "https://strikora.in/og-image.png",
-            "description": "Book sports turfs, courts and facilities near you. Join tournaments and earn rewards.",
-            "sameAs": []
-          }) }}
-        />
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground">
         <Providers>
