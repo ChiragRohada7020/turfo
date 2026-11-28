@@ -3304,6 +3304,25 @@ Return ONLY a JSON array of offer IDs to show to this player. Return at most 2 o
         const redemption = await prisma.offerRedemption.create({
           data: { offerId: input.offerId, userId: ctx.session.user.id, discountApplied: 0 },
         })
+        // Send WhatsApp with QR
+        try {
+          const user = await prisma.user.findUnique({ where: { id: ctx.session.user.id }, select: { phone: true } })
+          if (user?.phone) {
+            const { connectWhatsApp, isWhatsAppAuthenticated } = await import("@/lib/whatsapp/service")
+            await connectWhatsApp()
+            for (let i = 0; i < 20 && !isWhatsAppAuthenticated(); i++) await new Promise((r) => setTimeout(r, 1000))
+            const sock = await connectWhatsApp()
+            const jid = `${user.phone.replace("+", "").replace(/\s/g, "")}@s.whatsapp.net`
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(redemption.verificationCode)}`
+            const caption = `🎁 *Coupon Ready*
+
+*Offer:* ${offer.title}
+*Code:* ${redemption.verificationCode}
+
+Show this QR to redeem.`
+            await (sock as any).sendMessage(jid, { image: { url: qrUrl }, caption })
+          }
+        } catch (e) { console.error("[WhatsApp] createRedemption failed:", e) }
         return { verificationCode: redemption.verificationCode }
       }),
 
