@@ -9,10 +9,26 @@ import { Badge } from "@/components/ui/badge"
 export default function AdminFacilitiesPage() {
   const [page, setPage] = useState(1)
   const { data, isLoading } = trpc.admin.facilities.useQuery({ page, limit: 20 })
+  const { data: activeData } = trpc.admin.facilities.useQuery({ page: 1, limit: 1, isActive: true })
+  const { data: inactiveData } = trpc.admin.facilities.useQuery({ page: 1, limit: 1, isActive: false })
 
   return (
     <div className="min-h-screen bg-[#070d12] text-white p-4 sm:p-6">
       <h1 className="text-2xl font-bold mb-4">Facilities</h1>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+        <div className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
+          <p className="text-xs text-slate-400">Total Facilities</p>
+          <p className="text-2xl font-black text-orange-400">{data?.total ?? 0}</p>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
+          <p className="text-xs text-slate-400">Active</p>
+          <p className="text-2xl font-black text-green-400">{activeData?.total ?? 0}</p>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
+          <p className="text-xs text-slate-400">Inactive</p>
+          <p className="text-2xl font-black text-red-400">{inactiveData?.total ?? 0}</p>
+        </div>
+      </div>
       <Card className="bg-[#131C2E] border-white/10">
         <CardContent className="p-3 sm:p-4">
           {isLoading && <p className="text-slate-400">Loading...</p>}
