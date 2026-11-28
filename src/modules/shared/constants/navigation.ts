@@ -67,7 +67,7 @@ export const SPONSOR_NAV: NavItem[] = [
 
 export const ADMIN_NAV: NavItem[] = [
   { name: "Dashboard", href: "/admin", icon: Home },
-  { name: "Users", href: "/admin?tab=users", icon: Users },
+  { name: "Users", href: "/admin/users", icon: Users },
   { name: "Facilities", href: "/admin?tab=facilities", icon: Building2 },
   { name: "Payouts", href: "/admin?tab=payouts", icon: Wallet },
   { name: "Pending Owners", href: "/admin?tab=pending", icon: ShieldCheck },

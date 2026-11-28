@@ -1,0 +1,58 @@
+"use client"
+
+import { useState } from "react"
+import { trpc } from "@/lib/trpc"
+import { Card, CardContent } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+
+export default function AdminUsersPage() {
+  const [page, setPage] = useState(1)
+  const [role, setRole] = useState<string>("")
+  const { data, isLoading } = trpc.admin.users.useQuery({ page, limit: 20, role: role ? (role as any) : undefined })
+
+  return (
+    <div className="min-h-screen bg-[#070d12] text-white p-6">
+      <h1 className="text-2xl font-bold mb-4">Users</h1>
+      <div className="mb-4 flex gap-2">
+        {["", "PLAYER", "OWNER", "SPONSOR", "ADMIN"].map((r) => (
+          <Button key={r} size="sm" variant={role === r ? "default" : "outline"} onClick={() => { setRole(r); setPage(1) }} className={role === r ? "bg-orange-400 text-black" : "border-white/10 text-white"}>
+            {r || "All"}
+          </Button>
+        ))}
+      </div>
+      <Card className="bg-[#131C2E] border-white/10">
+        <CardContent className="p-4">
+          {isLoading && <p className="text-slate-400">Loading...</p>}
+          <table className="w-full text-sm">
+            <thead className="text-slate-400">
+              <tr>
+                <th className="text-left py-2">Name</th>
+                <th className="text-left py-2">Email</th>
+                <th className="text-left py-2">Phone</th>
+                <th className="text-left py-2">Role</th>
+                <th className="text-left py-2">Verified</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data?.users || []).map((u: any) => (
+                <tr key={u.id} className="border-t border-white/5">
+                  <td className="py-2">{u.name || "-"}</td>
+                  <td className="py-2">{u.email || "-"}</td>
+                  <td className="py-2">{u.phone || "-"}</td>
+                  <td className="py-2"><Badge className="bg-white/10 text-white">{u.role}</Badge></td>
+                  <td className="py-2">{u.isVerified ? "Yes" : "No"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="mt-4 flex items-center justify-between">
+            <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="border-white/10 text-white">Prev</Button>
+            <span className="text-xs text-slate-400">Page {data?.page || 1} of {data?.totalPages || 1}</span>
+            <Button size="sm" variant="outline" disabled={page >= (data?.totalPages || 1)} onClick={() => setPage((p) => p + 1)} className="border-white/10 text-white">Next</Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
