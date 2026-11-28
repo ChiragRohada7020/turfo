@@ -545,6 +545,41 @@ export default function HomePageContent() {
           </div>
         </motion.section>
 
+
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <h2 className="text-2xl font-black tracking-tight text-[#171A2B] mb-6">Frequently Asked Questions</h2>
+          <div className="space-y-4">
+            {[
+              { q: "How do I book a sports turf on Strikora?", a: "Search for a turf near you, select a date and time slot, and confirm your booking. You can pay online and receive a confirmation instantly." },
+              { q: "Is turf booking available in Pachora?", a: "Yes, Strikora lists sports turfs and facilities in Pachora and nearby areas. Search by location to find venues near you." },
+              { q: "Can I book a gaming zone or PS5 gaming session?", a: "Yes, gaming zones with PS5 and other gaming facilities can be booked on Strikora where available." },
+              { q: "Are there offers and discounts on turf booking?", a: "Yes, Strikora offers sponsored discounts, coupons and rewards for sports and gaming bookings." },
+              { q: "How do I cancel a booking?", a: "You can cancel from your bookings page. Cancellation policies vary by venue." },
+            ].map((f, i) => (
+              <details key={i} className="rounded-xl border border-slate-200 bg-white p-4">
+                <summary className="font-semibold text-[#171A2B] cursor-pointer">{f.q}</summary>
+                <p className="mt-2 text-sm text-slate-600">{f.a}</p>
+              </details>
+            ))}
+          </div>
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: [
+                  { "@type": "Question", name: "How do I book a sports turf on Strikora?", acceptedAnswer: { "@type": "Answer", text: "Search for a turf near you, select a date and time slot, and confirm your booking. You can pay online and receive a confirmation instantly." } },
+                  { "@type": "Question", name: "Is turf booking available in Pachora?", acceptedAnswer: { "@type": "Answer", text: "Yes, Strikora lists sports turfs and facilities in Pachora and nearby areas." } },
+                  { "@type": "Question", name: "Can I book a gaming zone or PS5 gaming session?", acceptedAnswer: { "@type": "Answer", text: "Yes, gaming zones with PS5 and other gaming facilities can be booked on Strikora where available." } },
+                  { "@type": "Question", name: "Are there offers and discounts on turf booking?", acceptedAnswer: { "@type": "Answer", text: "Yes, Strikora offers sponsored discounts, coupons and rewards for sports and gaming bookings." } },
+                  { "@type": "Question", name: "How do I cancel a booking?", acceptedAnswer: { "@type": "Answer", text: "You can cancel from your bookings page. Cancellation policies vary by venue." } },
+                ],
+              }),
+            }}
+          />
+        </section>
+
         <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-r from-orange-500 to-[#F47B45] px-6 py-12 text-center text-white sm:px-12">
             <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full border-[36px] border-white/10" />
