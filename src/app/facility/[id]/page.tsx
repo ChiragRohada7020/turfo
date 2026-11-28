@@ -65,6 +65,7 @@ function FacilityDetailInner() {
   const [showBookingModal, setShowBookingModal] = useState(false)
 
   const { data: facility, isLoading: facilityLoading } = trpc.facilities.get.useQuery({ id: facilityId }, { refetchOnMount: "always" })
+  const { data: relatedData } = trpc.facilities.list.useQuery({ city: facility?.city, limit: 5 }, { enabled: !!facility?.city })
   const isOwner = !!session?.user?.id && facility?.ownerId === session.user.id
   const courtForQuery = selectedCourtId || ""
 const { data: availability, isLoading: availabilityLoading, refetch: refetchAvailability } = trpc.courts.availability.useQuery(
@@ -195,6 +196,13 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
       <Sidebar session={session as any} />
 
       <div className="md:pt-0 md:pl-[262px] pb-20 md:pb-0">
+        <nav className="px-4 pt-3 text-xs text-slate-400" aria-label="Breadcrumb">
+          <Link href="/" className="hover:text-orange-400">Home</Link>
+          <span className="mx-1">/</span>
+          <Link href="/search" className="hover:text-orange-400">Facilities</Link>
+          <span className="mx-1">/</span>
+          <span className="text-slate-300">{facility?.name || "Facility"}</span>
+        </nav>
         <header className="sticky top-0 z-20 bg-[#070d12]/80 backdrop-blur border-b border-white/10 px-4 py-3 pl-14 md:pl-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -663,6 +671,19 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
           </div>
         </div>
       </div>
+
+      <div className="md:pl-[262px] px-4 pb-10">
+        <h2 className="text-lg font-bold text-white mb-3">Related Venues</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {(relatedData?.facilities || []).filter((f: any) => f.id !== facilityId).slice(0, 4).map((f: any) => (
+            <Link key={f.id} href={`/facility/${f.id}`} className="rounded-xl border border-white/10 bg-[#131C2E] p-3 hover:border-orange-400/30">
+              <p className="font-semibold text-white">{f.name}</p>
+              <p className="text-xs text-slate-400">{f.city}, {f.state}</p>
+            </Link>
+          ))}
+        </div>
+      </div>
+
 
       {showBookingModal && selectedCourt && selectedSlot && (
         <BookingModal
