@@ -4,9 +4,12 @@ import { useState } from "react"
 import { trpc } from "@/lib/trpc"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Sidebar } from "@/components/layout/Sidebar"
+import { useSession } from "next-auth/react"
 import { Badge } from "@/components/ui/badge"
 
 export default function AdminUsersPage() {
+  const { data: session } = useSession()
   const [page, setPage] = useState(1)
   const [role, setRole] = useState<string>("")
   const { data, isLoading } = trpc.admin.users.useQuery({ page, limit: 20, role: role ? (role as any) : undefined })
@@ -15,7 +18,9 @@ export default function AdminUsersPage() {
   const { data: sponsorsData } = trpc.admin.users.useQuery({ page: 1, limit: 1, role: "SPONSOR" })
 
   return (
-    <div className="min-h-screen bg-[#070d12] text-white p-4 sm:p-6">
+    <div className="min-h-screen bg-[#070d12] text-white">
+      <Sidebar session={session} />
+      <div className="min-h-screen md:pl-[262px] p-4 sm:p-6">
       <h1 className="text-2xl font-bold mb-4">Users</h1>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
         <div className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
@@ -87,6 +92,7 @@ export default function AdminUsersPage() {
           </div>
         </CardContent>
       </Card>
+    </div>
     </div>
   )
 }
