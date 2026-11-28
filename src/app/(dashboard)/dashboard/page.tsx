@@ -5,6 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
+import { useRouter } from "next/navigation"
 import SponsorDashboardPage from "@/modules/sponsor/components/SponsorDashboard"
 import {
   Activity,
@@ -33,7 +34,7 @@ import {
   Lock,
   X,
 } from "lucide-react"
-import { PLAYER_NAV, OWNER_NAV, SPONSOR_NAV } from "@/modules/shared/constants/navigation"
+import { PLAYER_NAV, OWNER_NAV, SPONSOR_NAV, ADMIN_NAV } from "@/modules/shared/constants/navigation"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -61,6 +62,7 @@ function formatINR(value: number) {
 export default function DashboardPage() {
   const pathname = usePathname()
   const { data: session, status } = useSession()
+  const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [qrModalOpen, setQrModalOpen] = useState(false)
   const [qrBooking, setQrBooking] = useState<any>(null)
@@ -110,8 +112,9 @@ export default function DashboardPage() {
   const isOwner = role === "OWNER" || role === "ADMIN"
   const isSponsor = role === "SPONSOR"
   const isAdmin = role === "ADMIN"
+  useEffect(() => { if (isAdmin) router.push("/admin") }, [isAdmin])
 
-  const navItems = isSponsor ? SPONSOR_NAV : isOwner ? OWNER_NAV : PLAYER_NAV
+  const navItems = isAdmin ? ADMIN_NAV : isSponsor ? SPONSOR_NAV : isOwner ? OWNER_NAV : PLAYER_NAV
 
   if (isSponsor) {
     return <SponsorDashboardPage />
@@ -190,7 +193,7 @@ export default function DashboardPage() {
         </header>
 
         <main className="mx-auto max-w-[1800px] p-4 sm:p-6 xl:p-7">
-          {isOwner ? <OwnerDashboard session={session} myFacilities={myFacilities} /> : <PlayerDashboard session={session} upcoming={upcoming} myBooking={myBooking} isLoading={isLoadingBookings} setQrBooking={setQrBooking} setQrModalOpen={setQrModalOpen} />}
+          {isAdmin ? null : isOwner ? <OwnerDashboard session={session} myFacilities={myFacilities} /> : <PlayerDashboard session={session} upcoming={upcoming} myBooking={myBooking} isLoading={isLoadingBookings} setQrBooking={setQrBooking} setQrModalOpen={setQrModalOpen} />}
         </main>
       </div>
 
