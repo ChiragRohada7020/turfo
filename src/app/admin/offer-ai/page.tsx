@@ -70,22 +70,24 @@ export default function OfferAiInstructionsPage() {
           </DropdownMenu>
         </header>
         <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6">Offer AI Instructions</h1>
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="space-y-2">
-          <h2 className="text-lg font-semibold">Direct Offers (distributed to players)</h2>
-          <Textarea value={direct} onChange={(e) => setDirect(e.target.value)} placeholder="Write instructions AI should follow to distribute direct offers to players..." className="min-h-[200px] bg-[#131C2E] border-white/10 text-white" />
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-lg font-semibold">Avail Offers (tasks to unlock)</h2>
-          <Textarea value={avail} onChange={(e) => setAvail(e.target.value)} placeholder="Write instructions AI should use to give avail offers to players..." className="min-h-[200px] bg-[#131C2E] border-white/10 text-white" />
+          <h1 className="text-2xl font-bold mb-6">Offer AI Instructions</h1>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="space-y-2">
+              <h2 className="text-lg font-semibold">Direct Offers (distributed to players)</h2>
+              <Textarea value={direct} onChange={(e) => setDirect(e.target.value)} placeholder="Write instructions AI should follow to distribute direct offers to players..." className="min-h-[200px] bg-[#131C2E] border-white/10 text-white" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-lg font-semibold">Avail Offers (tasks to unlock)</h2>
+              <Textarea value={avail} onChange={(e) => setAvail(e.target.value)} placeholder="Write instructions AI should use to give avail offers to players..." className="min-h-[200px] bg-[#131C2E] border-white/10 text-white" />
+            </div>
+          </div>
+          <div className="mt-6 flex items-center gap-3">
+            <Button onClick={save} disabled={saving} className="bg-orange-400 text-black font-bold">{saving ? "Saving..." : "Save"}</Button>
+            {msg && <span className="text-sm text-slate-400">{msg}</span>}
+          </div>
         </div>
       </div>
-      <div className="mt-6 flex items-center gap-3">
-        <Button onClick={save} disabled={saving} className="bg-orange-400 text-black font-bold">{saving ? "Saving..." : "Save"}</Button>
-        {msg && <span className="text-sm text-slate-400">{msg}</span>}
-      </div>
-    </div>
     </div>
   )
 }
+EOF
