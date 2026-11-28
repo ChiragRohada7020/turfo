@@ -43,9 +43,9 @@ export default withAuth(
 
 
 
-      // Admin-only routes
-      if (path.startsWith("/admin")) {
-        if (token.role !== "ADMIN") {
+      // Admin-only routes (except login)
+      if (path.startsWith("/admin") && path !== "/admin/login") {
+        if (token?.role !== "ADMIN") {
           return NextResponse.redirect(new URL("/dashboard?error=unauthorized", req.url))
         }
       }
@@ -92,6 +92,9 @@ export default withAuth(
 
         // Auth routes - allow both authenticated and unauthenticated
         if (path.startsWith("/auth/")) {
+          return true
+        }
+        if (path === "/admin/login") {
           return true
         }
 
