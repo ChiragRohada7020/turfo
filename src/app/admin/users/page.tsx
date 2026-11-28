@@ -10,10 +10,27 @@ export default function AdminUsersPage() {
   const [page, setPage] = useState(1)
   const [role, setRole] = useState<string>("")
   const { data, isLoading } = trpc.admin.users.useQuery({ page, limit: 20, role: role ? (role as any) : undefined })
+  const { data: playersData } = trpc.admin.users.useQuery({ page: 1, limit: 1, role: "PLAYER" })
+  const { data: ownersData } = trpc.admin.users.useQuery({ page: 1, limit: 1, role: "OWNER" })
+  const { data: sponsorsData } = trpc.admin.users.useQuery({ page: 1, limit: 1, role: "SPONSOR" })
 
   return (
     <div className="min-h-screen bg-[#070d12] text-white p-4 sm:p-6">
       <h1 className="text-2xl font-bold mb-4">Users</h1>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+        <div className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
+          <p className="text-xs text-slate-400">Total Players</p>
+          <p className="text-2xl font-black text-orange-400">{playersData?.total ?? 0}</p>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
+          <p className="text-xs text-slate-400">Total Owners</p>
+          <p className="text-2xl font-black text-orange-400">{ownersData?.total ?? 0}</p>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
+          <p className="text-xs text-slate-400">Total Sponsors</p>
+          <p className="text-2xl font-black text-orange-400">{sponsorsData?.total ?? 0}</p>
+        </div>
+      </div>
       <div className="mb-4 flex flex-wrap gap-2">
         {["", "PLAYER", "OWNER", "SPONSOR", "ADMIN"].map((r) => (
           <Button key={r} size="sm" variant={role === r ? "default" : "outline"} onClick={() => { setRole(r); setPage(1) }} className={role === r ? "bg-orange-400 text-black" : "border-white/10 text-white"}>
