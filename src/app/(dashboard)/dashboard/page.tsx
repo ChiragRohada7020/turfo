@@ -63,6 +63,7 @@ export default function DashboardPage() {
   const pathname = usePathname()
   const { data: session, status } = useSession()
   const router = useRouter()
+  useEffect(() => { if (session?.user?.role === "ADMIN") router.push("/admin") }, [session, router])
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [qrModalOpen, setQrModalOpen] = useState(false)
   const [qrBooking, setQrBooking] = useState<any>(null)
@@ -112,7 +113,6 @@ export default function DashboardPage() {
   const isOwner = role === "OWNER" || role === "ADMIN"
   const isSponsor = role === "SPONSOR"
   const isAdmin = role === "ADMIN"
-  useEffect(() => { if (isAdmin) router.push("/admin") }, [isAdmin])
 
   const navItems = isAdmin ? ADMIN_NAV : isSponsor ? SPONSOR_NAV : isOwner ? OWNER_NAV : PLAYER_NAV
 
