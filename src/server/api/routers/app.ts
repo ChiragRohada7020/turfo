@@ -399,9 +399,7 @@ export const appRouter = createTRPCRouter({
           })
         }
 
-        if (hasCoords && filtered.length === 0 && allFacilities.length > 0) {
-          filtered = allFacilities
-        }
+        // Do not fall back to all facilities; respect the distance filter
         const total = filtered.length
         const start = (input.page - 1) * input.limit
         const facilities = filtered.slice(start, start + input.limit)
