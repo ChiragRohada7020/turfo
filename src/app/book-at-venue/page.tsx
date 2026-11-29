@@ -34,11 +34,7 @@ export default function BookAtVenuePage() {
   const [activeFilter, setActiveFilter] = useState("All Sports")
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [geoCity, setGeoCity] = useState(() => (typeof window !== "undefined" ? localStorage.getItem("bav_city") || "" : ""))
-  const [geoCoords, setGeoCoords] = useState<{lat:number;lng:number}|null>(() => {
-    if (typeof window === "undefined") return null
-    const c = localStorage.getItem("bav_coords")
-    return c ? JSON.parse(c) : null
-  })
+  const [geoCoords, setGeoCoords] = useState<{lat:number;lng:number}|null>(null)
   const [duration, setDuration] = useState(60)
   const [result, setResult] = useState<any>(null)
   const today = new Date().toISOString().slice(0, 10)
@@ -72,7 +68,7 @@ export default function BookAtVenuePage() {
   const lng = (rawLng && rawLng !== 0) ? rawLng : null
   const isOwner = session?.user?.role === "OWNER"
   const ownerFacilities = trpc.facilities.myFacilities.useQuery(undefined, { enabled: !!session && isOwner })
-  const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), ...(lat != null ? { latitude: lat } : {}), ...(lng != null ? { longitude: lng } : {}), radiusKm: 1, venueOnly: true, page: 1, limit: 20 }, { enabled: !!session && !isOwner })
+  const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), ...(lat != null ? { latitude: lat } : {}), ...(lng != null ? { longitude: lng } : {}), radiusKm: 1, venueOnly: true, page: 1, limit: 20 }, { enabled: !!session && !isOwner && lat != null && lng != null })
   const ownerFacilitiesFiltered = (ownerFacilities.data || []).filter((f: any) => !(f.latitude == null || f.longitude == null || (f.latitude === 0 && f.longitude === 0)))
   const facilitiesData = isOwner ? { facilities: ownerFacilitiesFiltered } : publicFacilities.data
 
