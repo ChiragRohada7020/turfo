@@ -342,7 +342,7 @@ export default function BookAtVenuePage() {
               <h3 className="text-lg font-medium mb-2">{lat != null && lng != null ? "No venues found within 1 km" : "Location required"}</h3>
               <p className="text-slate-400 mb-6">{lat != null && lng != null ? "Try moving closer to a venue." : "Please enable location access to see nearby venues."}</p>
               {profile?.latitude && profile?.longitude && lat == null && (
-                <Button className="bg-orange-400 text-black font-bold" onClick={() => setGeoCoords({ lat: profile.latitude, lng: profile.longitude })}>Use registered location</Button>
+                <Button className="bg-orange-400 text-black font-bold" onClick={() => setGeoCoords({ lat: profile.latitude!, lng: profile.longitude! })}>Use registered location</Button>
               )}
             </div>
           )}
