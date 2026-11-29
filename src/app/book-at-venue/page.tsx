@@ -143,6 +143,7 @@ export default function BookAtVenuePage() {
               <label className="text-xs text-slate-400">Duration (min)</label>
               <input type="number" value={duration} onChange={(e) => setDuration(Number(e.target.value))} min={30} max={240} step={30} className="w-20 rounded-lg border border-white/10 bg-[#121b24] px-2 py-1 text-sm text-white" />
             </div>
+            {lat != null && lng != null && <span className="text-[10px] text-slate-500 hidden sm:inline">📍 {lat.toFixed(4)}, {lng.toFixed(4)}</span>}
           </div>
           <Link href="/notifications" aria-label="Notifications" className="relative rounded-full border border-white/10 bg-[#121b24] p-2.5 text-slate-300">
             <Bell className="h-4 w-4" />
