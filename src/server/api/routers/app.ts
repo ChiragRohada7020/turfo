@@ -380,7 +380,8 @@ export const appRouter = createTRPCRouter({
         const facilitiesSource = allFacilities
         let filtered = facilitiesSource
         if (input.venueOnly && !hasCoords) {
-          filtered = facilitiesSource.filter((f: any) => !(f.latitude == null || f.longitude == null || (f.latitude === 0 && f.longitude === 0)))
+          // No player location: do not show any venue (must be within 1 km)
+          filtered = []
         }
         if (hasCoords) {
           const toRad = (deg: number) => (deg * Math.PI) / 180

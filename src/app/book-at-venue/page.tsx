@@ -328,8 +328,8 @@ export default function BookAtVenuePage() {
           {filteredTurfs.length === 0 && (
             <div className="text-center py-16">
               <MapPin className="w-16 h-16 text-slate-500 mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">No venues found</h3>
-              <p className="text-slate-400 mb-6">Try adjusting your search or filters</p>
+              <h3 className="text-lg font-medium mb-2">{lat != null && lng != null ? "No venues found within 1 km" : "Location required"}</h3>
+              <p className="text-slate-400 mb-6">{lat != null && lng != null ? "Try moving closer to a venue." : "Please enable location access to see nearby venues."}</p>
             </div>
           )}
         </main>
