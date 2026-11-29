@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
 import PushNotificationRegistrar from "@/components/PushNotificationRegistrar"
+import ActivityTracker from "@/components/ActivityTracker"
 import { MobileBottomNav } from "@/components/layout/Header"
 import { Providers } from "./providers"
 import { Toaster } from "@/components/ui/toaster"
@@ -151,6 +152,7 @@ export default function RootLayout({
             {children}
       <MobileBottomNav />
       <PushNotificationRegistrar />
+      <ActivityTracker />
           </main>
           <Toaster />
         </Providers>

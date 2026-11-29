@@ -73,6 +73,20 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
+    // Log activity (best-effort)
+    try {
+      const { prisma } = await import("@/lib/prisma")
+      await prisma.userActivity.create({
+        data: {
+          userId: redemption.userId,
+          type: "OFFER_REDEEMED",
+          metadata: { offerId: redemption.offerId, couponCode: redemption.offer?.code, discountApplied: redemption.discountApplied } as any,
+        },
+      })
+    } catch (e) {
+      console.error("[activity] offer redeemed log failed", e)
+    }
+
     // Send WhatsApp messages to player and sponsor
     try {
       const { sendWhatsAppMessage } = await import("@/lib/whatsapp/service")
@@ -84,14 +98,14 @@ export async function POST(request: NextRequest) {
         await sendWhatsAppMessage(playerPhone, `✅ *Coupon Redeemed*
 
 Your coupon for *${offerTitle}* has been verified and used.
-Discount applied: ₹${discount.toFixed(0)}
+${discount > 0 ? `Discount applied: ₹${discount.toFixed(0)}` : "Coupon verified successfully."}
 Thank you! 🌐 https://strikora.in`)
       }
       if (sponsorPhone) {
         await sendWhatsAppMessage(sponsorPhone, `✅ *Coupon Verified*
 
 A customer redeemed *${offerTitle}*.
-Discount: ₹${discount.toFixed(0)}
+${discount > 0 ? `Discount: ₹${discount.toFixed(0)}` : "Coupon verified."}
 Customer: ${redemption.user?.name || "Player"}`)
       }
     } catch (e) {

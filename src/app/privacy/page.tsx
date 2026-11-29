@@ -8,6 +8,7 @@ export default function PrivacyPage() {
             <p>We respect your privacy and are committed to protecting your personal data.</p>
             <p>Last updated: November 2026</p>
             <p>This privacy policy explains how we collect, use, and safeguard your information.</p>
+            <p>We collect basic usage analytics (page views, booking activity, online status) to improve the service.</p>
           </div>
           <div className="mt-8 text-center">
             <a href="/" className="text-lime-400 hover:underline">Back to Home</a>

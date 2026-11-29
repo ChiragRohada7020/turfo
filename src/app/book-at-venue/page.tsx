@@ -72,8 +72,9 @@ export default function BookAtVenuePage() {
   const lng = (rawLng && rawLng !== 0) ? rawLng : null
   const isOwner = session?.user?.role === "OWNER"
   const ownerFacilities = trpc.facilities.myFacilities.useQuery(undefined, { enabled: !!session && isOwner })
-  const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), ...(lat != null ? { latitude: lat } : {}), ...(lng != null ? { longitude: lng } : {}), radiusKm: 1, page: 1, limit: 20 }, { enabled: !!session && !isOwner && (!!city || (lat != null && lng != null)) })
-  const facilitiesData = isOwner ? { facilities: ownerFacilities.data || [] } : publicFacilities.data
+  const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), ...(lat != null ? { latitude: lat } : {}), ...(lng != null ? { longitude: lng } : {}), radiusKm: 1, venueOnly: true, page: 1, limit: 20 }, { enabled: !!session && !isOwner })
+  const ownerFacilitiesFiltered = (ownerFacilities.data || []).filter((f: any) => !(f.latitude == null || f.longitude == null || (f.latitude === 0 && f.longitude === 0)))
+  const facilitiesData = isOwner ? { facilities: ownerFacilitiesFiltered } : publicFacilities.data
 
   const slotsQuery = trpc.courts.availability.useQuery({ courtId: slotsCourt?.courtId || "", date: today }, { enabled: !!slotsCourt })
   const walkIn = trpc.bookings.walkIn.useMutation({

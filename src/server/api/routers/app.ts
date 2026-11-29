@@ -352,6 +352,7 @@ export const appRouter = createTRPCRouter({
           radiusKm: z.number().default(10),
           page: z.number().default(1),
           limit: z.number().default(20),
+          venueOnly: z.boolean().optional(),
         })
       )
       .query(async ({ input }) => {
@@ -376,13 +377,17 @@ export const appRouter = createTRPCRouter({
           orderBy: { createdAt: "asc" },
         })
 
-        let filtered = allFacilities
+        const facilitiesSource = allFacilities
+        let filtered = facilitiesSource
+        if (input.venueOnly && !hasCoords) {
+          filtered = facilitiesSource.filter((f: any) => !(f.latitude == null || f.longitude == null || (f.latitude === 0 && f.longitude === 0)))
+        }
         if (hasCoords) {
           const toRad = (deg: number) => (deg * Math.PI) / 180
           const R = 6371
-          filtered = allFacilities.filter((f: any) => {
+          filtered = facilitiesSource.filter((f: any) => {
             if (f.latitude == null || f.longitude == null || (f.latitude === 0 && f.longitude === 0)) {
-              // No coordinates: cannot verify distance, exclude when filtering by location
+              // No coordinates captured: exclude from location-based listings
               return false
             }
             const dLat = toRad(f.latitude - input.latitude!)
@@ -393,6 +398,9 @@ export const appRouter = createTRPCRouter({
           })
         }
 
+        if (hasCoords && filtered.length === 0 && allFacilities.length > 0) {
+          filtered = allFacilities
+        }
         const total = filtered.length
         const start = (input.page - 1) * input.limit
         const facilities = filtered.slice(start, start + input.limit)
@@ -1378,6 +1386,19 @@ export const appRouter = createTRPCRouter({
           },
         })
 
+        // Log activity (best-effort)
+        try {
+          await prisma.userActivity.create({
+            data: {
+              userId: ctx.session.user.id,
+              type: "BOOKING_CREATED",
+              metadata: { bookingId: booking.id, facilityId, sport: courtSportType, duration } as any,
+            },
+          })
+        } catch (e) {
+          console.error("[activity] booking created log failed", e)
+        }
+
         return { booking, totalPrice, platformFee, ownerPayout, pricingRule: applicableRule, paymentLink: null, cfOrderId: null }
       }),
 
@@ -1530,6 +1551,18 @@ export const appRouter = createTRPCRouter({
           console.error("Failed to send walk-in notifications:", e)
         }
 
+        try {
+          await prisma.userActivity.create({
+            data: {
+              userId: ctx.session.user.id,
+              type: "BOOKING_CREATED",
+              metadata: { bookingId: booking.id, facilityId: facility.id, sport: court.sportType, duration: input.durationMinutes } as any,
+            },
+          })
+        } catch (e) {
+          console.error("[activity] walkin log failed", e)
+        }
+
         return { booking, startTime: now, endTime, duration: input.durationMinutes, totalPrice, maxDuration }
       }),
 
@@ -1673,6 +1706,18 @@ export const appRouter = createTRPCRouter({
           }
           return u
         })
+
+        try {
+          await prisma.userActivity.create({
+            data: {
+              userId: booking.userId,
+              type: "BOOKING_CANCELLED",
+              metadata: { bookingId: booking.id } as any,
+            },
+          })
+        } catch (e) {
+          console.error("[activity] cancel log failed", e)
+        }
 
         // Create notification for the other party + send WhatsApp cancellation
         try {
@@ -2280,6 +2325,104 @@ export const appRouter = createTRPCRouter({
         result.push({ date: start.toISOString().split("T")[0], count })
       }
       return result
+    }),
+
+    // Owner detailed analytics
+    ownerDetailedAnalytics: ownerProcedure.query(async ({ ctx }) => {
+      const facilities = await prisma.facility.findMany({ where: { ownerId: ctx.session.user.id }, select: { id: true, name: true, courts: { select: { id: true, name: true } } } })
+      const facilityIds = facilities.map((f) => f.id)
+      if (facilityIds.length === 0) {
+        return { totals: { bookings: 0, completed: 0, cancelled: 0, noShow: 0, revenue: 0, uniquePlayers: 0, repeatPlayers: 0, avgDuration: 0, walkIns: 0, avgRating: 0, reviewCount: 0, couponRedemptions: 0, couponDiscount: 0 }, byMonth: [], byHourOfDay: new Array(24).fill(0), byDayOfWeek: new Array(7).fill(0), topPlayers: [], courtUtilization: [], recentBookings: [] }
+      }
+
+      const since = new Date()
+      since.setMonth(since.getMonth() - 11)
+      since.setDate(1)
+      since.setHours(0, 0, 0, 0)
+
+      const bookings = await prisma.booking.findMany({
+        where: { facilityId: { in: facilityIds }, startTime: { gte: since } },
+        select: { id: true, userId: true, facilityId: true, courtId: true, startTime: true, endTime: true, duration: true, totalPrice: true, status: true, isWalkIn: true, user: { select: { id: true, name: true, email: true } } },
+        orderBy: { startTime: "desc" },
+      })
+
+      const reviews = await prisma.review.findMany({
+        where: { facilityId: { in: facilityIds } },
+        select: { rating: true, createdAt: true },
+      })
+
+      const couponRedemptions = await prisma.offerRedemption.findMany({
+        where: { booking: { facilityId: { in: facilityIds } }, status: "REDEEMED" },
+        select: { discountApplied: true, usedAt: true },
+      })
+
+      const totalBookings = bookings.length
+      const completed = bookings.filter((b) => b.status === "COMPLETED").length
+      const cancelled = bookings.filter((b) => b.status === "CANCELLED").length
+      const noShow = bookings.filter((b) => b.status === "NO_SHOW").length
+      const revenue = bookings.filter((b) => b.status === "COMPLETED" || b.status === "CONFIRMED").reduce((s, b) => s + Number(b.totalPrice || 0), 0)
+      const uniquePlayers = new Set(bookings.map((b) => b.userId)).size
+      const playerCounts = new Map<string, { name: string; bookings: number; spend: number }>()
+      for (const b of bookings) {
+        if (!playerCounts.has(b.userId)) playerCounts.set(b.userId, { name: b.user?.name || "Player", bookings: 0, spend: 0 })
+        const p = playerCounts.get(b.userId)!
+        p.bookings++
+        if (b.status === "COMPLETED" || b.status === "CONFIRMED") p.spend += Number(b.totalPrice || 0)
+      }
+      const repeatPlayers = Array.from(playerCounts.values()).filter((p) => p.bookings > 1).length
+      const avgDuration = totalBookings > 0 ? bookings.reduce((s, b) => s + (b.duration || 0), 0) / totalBookings : 0
+      const walkIns = bookings.filter((b) => b.isWalkIn).length
+      const avgRating = reviews.length > 0 ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0
+
+      const ist = (d: Date) => new Date(d.getTime() + 5.5 * 60 * 60 * 1000)
+      const monthKey = (d: Date) => `${ist(d).getUTCFullYear()}-${String(ist(d).getUTCMonth() + 1).padStart(2, "0")}`
+      const monthBuckets = new Map<string, { bookings: number; revenue: number }>()
+      const now = new Date()
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+        monthBuckets.set(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, { bookings: 0, revenue: 0 })
+      }
+      const byHourOfDay = new Array(24).fill(0)
+      const byDayOfWeek = new Array(7).fill(0)
+      for (const b of bookings) {
+        const k = monthKey(b.startTime)
+        if (monthBuckets.has(k)) {
+          monthBuckets.get(k)!.bookings++
+          if (b.status === "COMPLETED" || b.status === "CONFIRMED") monthBuckets.get(k)!.revenue += Number(b.totalPrice || 0)
+        }
+        const d = ist(b.startTime)
+        byHourOfDay[d.getUTCHours()]++
+        byDayOfWeek[d.getUTCDay()]++
+      }
+      const byMonth = Array.from(monthBuckets.entries()).map(([month, v]) => ({ month, bookings: v.bookings, revenue: v.revenue }))
+
+      const topPlayers = Array.from(playerCounts.entries())
+        .map(([userId, v]) => ({ userId, name: v.name, bookings: v.bookings, spend: v.spend }))
+        .sort((a, b) => b.bookings - a.bookings)
+        .slice(0, 10)
+
+      const courtMap = new Map<string, { courtId: string; name: string; bookings: number; hours: number }>()
+      for (const f of facilities) for (const c of f.courts) courtMap.set(c.id, { courtId: c.id, name: c.name, bookings: 0, hours: 0 })
+      for (const b of bookings) {
+        if (b.courtId && courtMap.has(b.courtId)) {
+          const c = courtMap.get(b.courtId)!
+          c.bookings++
+          c.hours += (b.duration || 0) / 60
+        }
+      }
+      const courtUtilization = Array.from(courtMap.values()).sort((a, b) => b.bookings - a.bookings)
+
+      const recentBookings = bookings.slice(0, 20).map((b) => ({ id: b.id, status: b.status, startTime: b.startTime, endTime: b.endTime, totalPrice: b.totalPrice, duration: b.duration, user: b.user, facilityId: b.facilityId }))
+
+      return {
+        totals: { bookings: totalBookings, completed, cancelled, noShow, revenue, uniquePlayers, repeatPlayers, avgDuration, walkIns, avgRating, reviewCount: reviews.length, couponRedemptions: couponRedemptions.length, couponDiscount: couponRedemptions.reduce((s, r) => s + (r.discountApplied || 0), 0) },
+        byMonth,
+        byHourOfDay,
+        byDayOfWeek,
+        topPlayers,
+        courtUtilization,
+        recentBookings,
+      }
     }),
 
     verify: ownerProcedure
@@ -2934,6 +3077,156 @@ payments: createTRPCRouter({
         return Array.from(grouped.values()).slice(0, input.limit)
       }),
 
+    // Sponsor coupon analytics (aggregated from OfferRedemption)
+    sponsorCouponAnalytics: sponsorProcedure
+      .input(z.object({ months: z.number().min(1).max(24).default(12) }).optional())
+      .query(async ({ ctx, input }) => {
+        const months = input?.months ?? 12
+        const sponsor = await prisma.sponsor.findUnique({ where: { userId: ctx.session.user.id } })
+        if (!sponsor) return null
+        const offers = await prisma.offer.findMany({ where: { sponsorId: sponsor.id }, select: { id: true, code: true, title: true } })
+        const offerIds = offers.map((o) => o.id)
+        const offerMap = new Map(offers.map((o) => [o.id, o]))
+        const redemptions = await prisma.offerRedemption.findMany({
+          where: { offerId: { in: offerIds } },
+          select: { id: true, offerId: true, status: true, redeemedAt: true, usedAt: true, discountApplied: true, userId: true },
+        })
+
+        const totalDistributed = redemptions.length
+        const totalRedeemed = redemptions.filter((r) => r.status === "REDEEMED").length
+        const totalExpired = redemptions.filter((r) => r.status === "EXPIRED").length
+        const redemptionRate = totalDistributed > 0 ? totalRedeemed / totalDistributed : 0
+
+        const ist = (d: Date) => new Date(d.getTime() + 5.5 * 60 * 60 * 1000)
+        const monthKey = (d: Date) => `${ist(d).getUTCFullYear()}-${String(ist(d).getUTCMonth() + 1).padStart(2, "0")}`
+
+        const monthBuckets = new Map<string, { distributed: number; redeemed: number }>()
+        const now = new Date()
+        for (let i = months - 1; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+          const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+          monthBuckets.set(k, { distributed: 0, redeemed: 0 })
+        }
+        for (const r of redemptions) {
+          const k = monthKey(r.redeemedAt)
+          if (monthBuckets.has(k)) monthBuckets.get(k)!.distributed++
+          if (r.usedAt && r.status === "REDEEMED") {
+            const rk = monthKey(r.usedAt)
+            if (monthBuckets.has(rk)) monthBuckets.get(rk)!.redeemed++
+          }
+        }
+        const byMonth = Array.from(monthBuckets.entries()).map(([month, v]) => ({ month, distributed: v.distributed, redeemed: v.redeemed }))
+
+        const byHourOfDay = new Array(24).fill(0)
+        const byDayOfWeek = new Array(7).fill(0)
+        for (const r of redemptions) {
+          if (r.status === "REDEEMED" && r.usedAt) {
+            const d = ist(r.usedAt)
+            byHourOfDay[d.getUTCHours()]++
+            byDayOfWeek[d.getUTCDay()]++
+          }
+        }
+
+        const grouped = new Map<string, { distributed: number; redeemed: number }>()
+        for (const r of redemptions) {
+          if (!grouped.has(r.offerId)) grouped.set(r.offerId, { distributed: 0, redeemed: 0 })
+          const g = grouped.get(r.offerId)!
+          g.distributed++
+          if (r.status === "REDEEMED") g.redeemed++
+        }
+        const topCoupons = Array.from(grouped.entries())
+          .map(([offerId, v]) => {
+            const o = offerMap.get(offerId)
+            return { offerId, code: o?.code, title: o?.title, distributed: v.distributed, redeemed: v.redeemed, rate: v.distributed > 0 ? v.redeemed / v.distributed : 0 }
+          })
+          .sort((a, b) => b.redeemed - a.redeemed)
+          .slice(0, 10)
+
+        const recentEvents = await prisma.offerRedemption.findMany({
+          where: { offerId: { in: offerIds } },
+          include: { user: { select: { id: true, name: true, email: true, phone: true } }, offer: { select: { id: true, code: true, title: true } } },
+          orderBy: { redeemedAt: "desc" },
+          take: 50,
+        })
+
+        return { totals: { distributed: totalDistributed, redeemed: totalRedeemed, expired: totalExpired, redemptionRate }, byMonth, byHourOfDay, byDayOfWeek, topCoupons, recentEvents }
+      }),
+
+    // Admin coupon analytics (platform-wide)
+    adminCouponAnalytics: adminProcedure
+      .input(z.object({ sponsorId: z.string().optional(), months: z.number().min(1).max(24).default(12) }).optional())
+      .query(async ({ input }) => {
+        const months = input?.months ?? 12
+        const offerWhere: any = {}
+        if (input?.sponsorId) offerWhere.sponsorId = input.sponsorId
+        const offers = await prisma.offer.findMany({ where: offerWhere, select: { id: true, code: true, title: true, sponsorId: true, sponsor: { select: { name: true } } } })
+        const offerIds = offers.map((o) => o.id)
+        const offerMap = new Map(offers.map((o) => [o.id, o]))
+        const redemptions = await prisma.offerRedemption.findMany({
+          where: { offerId: { in: offerIds } },
+          select: { id: true, offerId: true, status: true, redeemedAt: true, usedAt: true, discountApplied: true, userId: true },
+        })
+
+        const totalDistributed = redemptions.length
+        const totalRedeemed = redemptions.filter((r) => r.status === "REDEEMED").length
+        const totalExpired = redemptions.filter((r) => r.status === "EXPIRED").length
+        const redemptionRate = totalDistributed > 0 ? totalRedeemed / totalDistributed : 0
+
+        const ist = (d: Date) => new Date(d.getTime() + 5.5 * 60 * 60 * 1000)
+        const monthKey = (d: Date) => `${ist(d).getUTCFullYear()}-${String(ist(d).getUTCMonth() + 1).padStart(2, "0")}`
+
+        const monthBuckets = new Map<string, { distributed: number; redeemed: number }>()
+        const now = new Date()
+        for (let i = months - 1; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+          const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+          monthBuckets.set(k, { distributed: 0, redeemed: 0 })
+        }
+        for (const r of redemptions) {
+          const k = monthKey(r.redeemedAt)
+          if (monthBuckets.has(k)) monthBuckets.get(k)!.distributed++
+          if (r.usedAt && r.status === "REDEEMED") {
+            const rk = monthKey(r.usedAt)
+            if (monthBuckets.has(rk)) monthBuckets.get(rk)!.redeemed++
+          }
+        }
+        const byMonth = Array.from(monthBuckets.entries()).map(([month, v]) => ({ month, distributed: v.distributed, redeemed: v.redeemed }))
+
+        const byHourOfDay = new Array(24).fill(0)
+        const byDayOfWeek = new Array(7).fill(0)
+        for (const r of redemptions) {
+          if (r.status === "REDEEMED" && r.usedAt) {
+            const d = ist(r.usedAt)
+            byHourOfDay[d.getUTCHours()]++
+            byDayOfWeek[d.getUTCDay()]++
+          }
+        }
+
+        const grouped = new Map<string, { distributed: number; redeemed: number }>()
+        for (const r of redemptions) {
+          if (!grouped.has(r.offerId)) grouped.set(r.offerId, { distributed: 0, redeemed: 0 })
+          const g = grouped.get(r.offerId)!
+          g.distributed++
+          if (r.status === "REDEEMED") g.redeemed++
+        }
+        const topCoupons = Array.from(grouped.entries())
+          .map(([offerId, v]) => {
+            const o = offerMap.get(offerId)
+            return { offerId, code: o?.code, title: o?.title, sponsor: (o as any)?.sponsor?.name, distributed: v.distributed, redeemed: v.redeemed, rate: v.distributed > 0 ? v.redeemed / v.distributed : 0 }
+          })
+          .sort((a, b) => b.redeemed - a.redeemed)
+          .slice(0, 10)
+
+        const recentEvents = await prisma.offerRedemption.findMany({
+          where: { offerId: { in: offerIds } },
+          include: { user: { select: { id: true, name: true, email: true, phone: true } }, offer: { select: { id: true, code: true, title: true, sponsor: { select: { name: true } } } } },
+          orderBy: { redeemedAt: "desc" },
+          take: 50,
+        })
+
+        return { totals: { distributed: totalDistributed, redeemed: totalRedeemed, expired: totalExpired, redemptionRate }, byMonth, byHourOfDay, byDayOfWeek, topCoupons, recentEvents }
+      }),
+
     // Admin: list all offers
     adminList: adminProcedure
       .input(z.object({ page: z.number().default(1), limit: z.number().default(20) }))
@@ -2983,7 +3276,7 @@ payments: createTRPCRouter({
       console.log("DEBUG codes", codes.length, "recipients", recipients.length)
       if (codes.length === 0) {
         // Fallback: show offers that have been assigned to this user via redemptions
-        const userRedemptions = await prisma.offerRedemption.findMany({ where: { userId: ctx.session.user.id, status: "ACTIVE" }, select: { offerId: true } })
+        const userRedemptions = await prisma.offerRedemption.findMany({ where: { userId: ctx.session.user.id, status: { in: ["ACTIVE", "REDEEMED"] } }, select: { offerId: true } })
         const assignedOfferIds = userRedemptions.map((r) => r.offerId)
         console.log("DEBUG redemptions", userRedemptions.length, "assigned", assignedOfferIds.length)
         if (assignedOfferIds.length === 0) return []
@@ -2992,7 +3285,7 @@ payments: createTRPCRouter({
           where: { id: { in: assignedOfferIds }, validFrom: { lte: now }, sponsor: { isApproved: true, isActive: true }, OR: [{ isActive: true }, { redemptions: { some: { userId: ctx.session.user.id } } }] },
           include: { sponsor: { select: { name: true, logoUrl: true, budget: true, spentBudget: true, user: { select: { city: true, state: true } } } } },
         })
-        return assignedOffers.filter((o: any) => o.usedCount < o.maxUses)
+        return assignedOffers.filter((o: any) => o.usedCount < o.maxUses || assignedOfferIds.includes(o.id))
       }
 
       const offers = await prisma.offer.findMany({
@@ -3028,7 +3321,7 @@ payments: createTRPCRouter({
 
       // If no eligible campaign offers, fall back to assigned (redemption) offers
       if (eligible.length === 0) {
-        const userRedemptions = await prisma.offerRedemption.findMany({ where: { userId: ctx.session.user.id, status: "ACTIVE" }, select: { offerId: true } })
+        const userRedemptions = await prisma.offerRedemption.findMany({ where: { userId: ctx.session.user.id, status: { in: ["ACTIVE", "REDEEMED"] } }, select: { offerId: true } })
         const assignedOfferIds = Array.from(new Set(userRedemptions.map((r) => r.offerId)))
         if (assignedOfferIds.length > 0) {
           const assignedOffers = await prisma.offer.findMany({
@@ -3299,7 +3592,7 @@ Return ONLY a JSON array of offer IDs to show to this player. Return at most 2 o
     createRedemption: protectedProcedure
       .input(z.object({ offerId: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        const offer = await prisma.offer.findUnique({ where: { id: input.offerId } })
+        const offer = await prisma.offer.findUnique({ where: { id: input.offerId }, include: { sponsor: { select: { name: true } } } })
         if (!offer || !offer.isActive) throw new Error("Offer not available")
         const redemption = await prisma.offerRedemption.create({
           data: { offerId: input.offerId, userId: ctx.session.user.id, discountApplied: 0 },
@@ -3314,13 +3607,35 @@ Return ONLY a JSON array of offer IDs to show to this player. Return at most 2 o
             const sock = await connectWhatsApp()
             const jid = `${user.phone.replace("+", "").replace(/\s/g, "")}@s.whatsapp.net`
             const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(redemption.verificationCode)}`
-            const caption = `🎁 *Coupon Ready*
-
-*Offer:* ${offer.title}
-*Code:* ${redemption.verificationCode}
-
-Show this QR to redeem.`
-            await (sock as any).sendMessage(jid, { image: { url: qrUrl }, caption })
+            const caption = `🎁 *Coupon Ready*\n\n*Offer:* ${offer.title}\n*Sponsor:* ${offer.sponsor?.name || "Sponsor"}\n*Code:* ${redemption.verificationCode}\n*Discount:* ${offer.discountValue}${offer.discountType === "PERCENTAGE" ? "%" : " flat"}\n*Valid till:* ${new Date(offer.validTo).toLocaleDateString("en-IN")}\n${offer.terms ? `*Terms:* ${offer.terms}\n` : ""}\nShow this QR to redeem.`
+            // Composite coupon image + QR into one image when possible
+            let sendUrl = qrUrl
+            try {
+              if (offer.imageUrl) {
+                const fs = await import("fs")
+                const path = await import("path")
+                const sharp = (await import("sharp")).default
+                const localPath = offer.imageUrl.startsWith("http") ? null : path.join(process.cwd(), "public", offer.imageUrl.replace(/^\//, ""))
+                const qrRes = await fetch(qrUrl)
+                const qrBuf = Buffer.from(await qrRes.arrayBuffer())
+                if (localPath && fs.existsSync(localPath)) {
+                  const baseMeta = await sharp(localPath).metadata()
+                  const bw = baseMeta.width || 400
+                  const outPath = path.join("/tmp", `coupon_${redemption.verificationCode}.png`)
+                  await sharp({ create: { width: bw, height: (baseMeta.height || 300) + 260, channels: 3, background: { r: 255, g: 255, b: 255 } } })
+                    .composite([
+                      { input: localPath, top: 0, left: 0 },
+                      { input: await sharp(qrBuf).resize(220, 220).toBuffer(), top: (baseMeta.height || 300) + 20, left: Math.floor((bw - 220) / 2) },
+                    ])
+                    .png()
+                    .toFile(outPath)
+                  sendUrl = outPath
+                }
+              }
+            } catch (e) {
+              console.error("[WhatsApp] image composite failed:", e)
+            }
+            await (sock as any).sendMessage(jid, { image: { url: sendUrl }, caption })
           }
         } catch (e) { console.error("[WhatsApp] createRedemption failed:", e) }
         return { verificationCode: redemption.verificationCode }

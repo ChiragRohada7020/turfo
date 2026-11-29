@@ -23,7 +23,7 @@ export default function OffersPage() {
   const utils = trpc.useUtils()
   const redeemOffer = trpc.offers.redeem.useMutation({
     onSuccess: (data) => {
-      toast({ title: "Offer Redeemed!", description: `Discount of ₹${data.discount} applied` })
+      toast({ title: "Offer Redeemed!", description: data.discount > 0 ? `Discount of ₹${data.discount} applied` : "Coupon redeemed successfully" })
       if (data.redemption?.verificationCode) {
         setRedeemedCodes((prev) => ({ ...prev, [data.redemption.id]: data.redemption.verificationCode }))
       }

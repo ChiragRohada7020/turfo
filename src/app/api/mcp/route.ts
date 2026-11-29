@@ -52,6 +52,13 @@ const TOOLS = [
   { name: "promotions.aiDecide", description: "Run Kilo AI promotion decision", params: {} },
   { name: "promotions.perks", description: "List reward perks", params: {} },
   { name: "promotions.redeemPerk", description: "Redeem reward perk", params: { perkId: "string" } },
+  { name: "player.analytics", description: "Player booking & activity analytics", params: {} },
+  { name: "owner.detailedAnalytics", description: "Detailed owner analytics", params: { months: "number" } },
+  { name: "sponsor.analytics", description: "Sponsor coupon analytics", params: { months: "number" } },
+  { name: "admin.userAnalytics", description: "Admin user analytics", params: { userId: "string" } },
+  { name: "admin.ownerAnalytics", description: "Admin owner analytics", params: { userId: "string", months: "number" } },
+  { name: "admin.sponsorAnalytics", description: "Admin sponsor analytics", params: { userId: "string", months: "number" } },
+  { name: "admin.couponAnalytics", description: "Admin coupon analytics", params: { sponsorId: "string", months: "number" } },
 ]
 
 async function getContext(req: NextRequest) {
@@ -302,6 +309,55 @@ async function runTool(tool: string, params: any, req: NextRequest) {
       needAuth()
       const daily = await c.bookings.ownerAnalytics()
       return { daily, total: (daily as any[]).reduce((s: number, x: any) => s + (x.count || 0), 0) }
+    }
+    case "owner.detailedAnalytics":
+    case "owner_detailedAnalytics":
+    case "ownerDetailedAnalytics": {
+      needAuth()
+      return await c.bookings.ownerDetailedAnalytics()
+    }
+    case "sponsor.analytics":
+    case "sponsor_analytics":
+    case "sponsorAnalytics": {
+      needAuth()
+      return await c.offers.sponsorCouponAnalytics({ months: p.months })
+    }
+    case "admin.userAnalytics":
+    case "admin_userAnalytics":
+    case "admin.getUser": {
+      needAuth()
+      return await c.admin.getUser({ userId: p.userId })
+    }
+    case "admin.ownerAnalytics":
+    case "admin_ownerAnalytics": {
+      needAuth()
+      return await c.admin.ownerAnalytics({ userId: p.userId, months: p.months })
+    }
+    case "admin.sponsorAnalytics":
+    case "admin_sponsorAnalytics": {
+      needAuth()
+      return await c.admin.sponsorAnalytics({ userId: p.userId, months: p.months })
+    }
+    case "admin.couponAnalytics":
+    case "admin_couponAnalytics": {
+      needAuth()
+      return await c.offers.adminCouponAnalytics({ sponsorId: p.sponsorId, months: p.months })
+    }
+    case "player.analytics":
+    case "player_analytics":
+    case "playerAnalytics": {
+      needAuth()
+      const u = await prisma.user.findUnique({ where: { id: ctx.session.user.id }, select: { lastSeenAt: true, lastActiveAt: true } })
+      const bookings = await prisma.booking.findMany({ where: { userId: ctx.session.user.id }, include: { facility: { select: { name: true, sportTypes: true } } }, orderBy: { startTime: "desc" }, take: 200 })
+      const hourHist = new Array(24).fill(0)
+      const dayHist = new Array(7).fill(0)
+      for (const b of bookings) { const d = new Date(b.startTime); hourHist[d.getHours()]++; dayHist[d.getDay()]++ }
+      const sportCounts: Record<string, number> = {}
+      for (const b of bookings) for (const t of (b.facility?.sportTypes || [])) sportCounts[t] = (sportCounts[t] || 0) + 1
+      const preferredSports = Object.entries(sportCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([s]) => s)
+      const totalMinutes = bookings.reduce((s: number, b: any) => s + (b.duration || 0), 0)
+      const completed = bookings.filter((b: any) => b.status === "COMPLETED").length
+      return { online: { lastSeenAt: u?.lastSeenAt, lastActiveAt: u?.lastActiveAt }, totals: { bookings: bookings.length, completed, totalMinutes }, bestBookingHour: hourHist.indexOf(Math.max(...hourHist)), bestBookingDay: dayHist.indexOf(Math.max(...dayHist)), bookingHourHistogram: hourHist, bookingDayHistogram: dayHist, preferredSports }
     }
     case "owner.payouts":
     case "owner_payouts": {

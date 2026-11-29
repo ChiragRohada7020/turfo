@@ -45,6 +45,10 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Invalid credentials")
         }
 
+        try {
+          await authPrisma.userActivity.create({ data: { userId: user.id, type: "LOGIN", metadata: { method: "email" } as any } })
+        } catch {}
+
         return {
           id: user.id,
           email: user.email,
@@ -92,6 +96,9 @@ export const authOptions: NextAuthOptions = {
           const roleFilter = credentials.role ? (credentials.role as any) : undefined
           const user = await authPrisma.user.findFirst({ where: { phone: normalizedPhone, ...(roleFilter && { role: roleFilter }) } })
           if (!user) throw new Error("NEW_USER")
+          try {
+            await authPrisma.userActivity.create({ data: { userId: user.id, type: "LOGIN", metadata: { method: "phone" } as any } })
+          } catch {}
           return { id: user.id, email: user.email, name: user.name, role: user.role, image: user.avatarUrl }
         }
 
@@ -103,6 +110,9 @@ export const authOptions: NextAuthOptions = {
         const userRole = credentials.role === "OWNER" ? "OWNER" : credentials.role === "SPONSOR" ? "SPONSOR" : "PLAYER"
         const existing = await authPrisma.user.findFirst({ where: { phone: normalizedPhone, role: userRole as any } })
         if (existing) {
+          try {
+            await authPrisma.userActivity.create({ data: { userId: existing.id, type: "LOGIN", metadata: { method: "phone" } as any } })
+          } catch {}
           return { id: existing.id, email: existing.email, name: existing.name, role: existing.role, image: existing.avatarUrl }
         }
 
@@ -143,6 +153,10 @@ export const authOptions: NextAuthOptions = {
             })
           }
         }
+
+        try {
+          await authPrisma.userActivity.create({ data: { userId: user.id, type: "LOGIN", metadata: { method: "phone" } as any } })
+        } catch {}
 
         return { id: user.id, email: user.email, name: user.name, role: user.role, image: user.avatarUrl }
       },
@@ -200,6 +214,9 @@ export const authOptions: NextAuthOptions = {
               name: user.name ?? existingUser.name,
             },
           })
+          try {
+            await authPrisma.userActivity.create({ data: { userId: existingUser.id, type: "LOGIN", metadata: { method: "google" } as any } })
+          } catch {}
         }
       }
       return true

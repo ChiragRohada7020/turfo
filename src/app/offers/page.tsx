@@ -43,6 +43,7 @@ export default function OffersPage() {
   const { data: session } = useSession()
   const [activeFilter, setActiveFilter] = useState("All Offers")
   const [selectedOffer, setSelectedOffer] = useState<any>(null)
+  const [detailOffer, setDetailOffer] = useState<any>(null)
   const [termsOfferId, setTermsOfferId] = useState<string | null>(null)
   const [selectedAvailOffer, setSelectedAvailOffer] = useState<any>(null)
   const utils = trpc.useUtils()
@@ -185,9 +186,9 @@ export default function OffersPage() {
                  <h2 className="text-lg font-bold">Sponsored Offers</h2>
                </div>
              </div>
-            <div className="flex gap-4 overflow-x-auto pb-2">
-              {(displayOffers || []).map((offer: any) => {
-                const redemption = myRedemptions?.find((r: any) => (r.offerId === offer.id || r.offer?.id === offer.id) && r.status === "ACTIVE") || myRedemptions?.find((r: any) => r.offerId === offer.id || r.offer?.id === offer.id)
+             <div className="flex gap-4 overflow-x-auto pb-2">
+               {(displayOffers || []).filter((o: any) => !(String(o.code || "").endsWith("AVAIL") || String(o.title || "").includes("(Avail)"))).map((offer: any) => {
+                 const redemption = myRedemptions?.find((r: any) => (r.offerId === offer.id || r.offer?.id === offer.id) && r.status === "ACTIVE") || myRedemptions?.find((r: any) => r.offerId === offer.id || r.offer?.id === offer.id)
                 const isUsed = redemption?.status === "REDEEMED"
                 const isClaimed = !!redemption
                 const isExpired = offer.validTo ? new Date(offer.validTo) < new Date() : false
@@ -219,7 +220,6 @@ export default function OffersPage() {
                         <button onClick={() => setTermsOfferId(termsOfferId === offer.id ? null : offer.id)} className="text-slate-400 hover:text-orange-400" title="Terms & conditions">
                           <Info className="h-4 w-4" />
                         </button>
-                        <p className="mt-1 text-xs text-slate-400">{offer.description || offer.subtitle}</p>
                         <p className="mt-1 text-[10px] text-slate-500">Valid till {offer.validTo ? new Date(offer.validTo).toLocaleDateString() : "-"}</p>
                         {offer.minBookingAmount > 0 && <p className="text-[10px] text-slate-500">Min booking: ₹{offer.minBookingAmount}</p>}
                         {offer.maxDiscount ? <p className="text-[10px] text-slate-500">Max discount: ₹{offer.maxDiscount}</p> : null}
@@ -245,8 +245,11 @@ export default function OffersPage() {
                     {termsOfferId === offer.id && (
                       <p className="mt-2 text-xs text-slate-400 border-t border-white/10 pt-2">{offer.terms || "No terms and conditions specified."}</p>
                     )}
-                    <div className="mt-4">
-                      <Button className="w-full bg-orange-400 font-bold text-black hover:bg-orange-300 text-sm py-2.5" onClick={() => handleUseOffer(offer)} disabled={createRedemption.isPending || isUsed || isExpired}>
+                    <div className="mt-4 flex gap-2">
+                      <Button size="sm" variant="outline" className="flex-1 border-white/10 text-white hover:bg-white/5" onClick={() => setDetailOffer(offer)}>
+                        View Details
+                      </Button>
+                      <Button className="flex-1 bg-orange-400 font-bold text-black hover:bg-orange-300 text-sm py-2.5" onClick={() => handleUseOffer(offer)} disabled={createRedemption.isPending || isUsed || isExpired}>
                         {isUsed ? "Used" : createRedemption.isPending ? "Generating..." : "Use Offer"}
                       </Button>
                     </div>
@@ -273,17 +276,16 @@ export default function OffersPage() {
                  <h2 className="text-lg font-bold">Offers You Can Avail</h2>
                </div>
              </div>
-            <div className="flex gap-4 overflow-x-auto pb-2">
-              {(displayOffers || []).map((offer: any) => {
-                const isExpired = offer.validTo ? new Date(offer.validTo) < new Date() : false
+             <div className="flex gap-4 overflow-x-auto pb-2">
+               {(displayOffers || []).filter((o: any) => (String(o.code || "").endsWith("AVAIL") || String(o.title || "").includes("(Avail)"))).map((offer: any) => {
+                 const isExpired = offer.validTo ? new Date(offer.validTo) < new Date() : false
                 return (
                 <Card key={offer.id} onClick={() => !isExpired && setSelectedAvailOffer(offer)} className={`shrink-0 w-64 cursor-pointer overflow-hidden rounded-2xl border-white/[0.09] bg-[#131C2E] transition hover:border-orange-400/30 ${isExpired ? "opacity-40 blur-[1px]" : ""}`}>
                   <CardContent className="p-4">
                     {offer.imageUrl && <img src={offer.imageUrl} alt={offer.title} className="mb-2 h-24 w-full object-cover rounded-lg border border-white/10" />}
                     <p className="text-xs font-bold text-orange-400">{offer.sponsor?.name || offer.sponsorName || offer.category}</p>
                     <h3 className="mt-1 font-bold text-white">{offer.title}</h3>
-                    {offer.code && <p className="mt-1 text-xs font-mono text-slate-400">Code: {offer.code}</p>}
-                    <p className="mt-1 text-xs text-slate-400 line-clamp-2">{offer.description || offer.subtitle}</p>
+                        {offer.code && <p className="mt-1 text-xs font-mono text-slate-400">Code: {offer.code}</p>}
                     <p className="mt-2 text-xs font-bold text-orange-400">{offer.discountType === "PERCENTAGE" ? `${offer.discountValue}% OFF` : `₹${offer.discountValue} OFF`}</p>
                     {isExpired && <p className="mt-1 text-[10px] text-red-400">Expired</p>}
                   </CardContent>
@@ -448,6 +450,18 @@ export default function OffersPage() {
                 {(!tasks || tasks.length === 0) && <p className="text-xs text-slate-500">No tasks available.</p>}
               </div>
               <Button className="w-full mt-4 bg-orange-400 text-black font-bold" onClick={() => setSelectedAvailOffer(null)}>Close</Button>
+            </div>
+          </div>
+        )}
+        {detailOffer && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+            <div className="bg-[#111a22] border border-white/10 rounded-2xl p-6 max-w-md w-full max-h-[70vh] overflow-y-auto">
+              <h2 className="text-xl font-bold mb-2">{detailOffer.title}</h2>
+              <p className="text-sm text-slate-300 mb-3">{detailOffer.description || detailOffer.subtitle}</p>
+              <p className="text-xs text-slate-400 mb-2">Code: {detailOffer.code}</p>
+              <p className="text-xs text-slate-400 mb-2">Discount: {detailOffer.discountType === "PERCENTAGE" ? `${detailOffer.discountValue}%` : `₹${detailOffer.discountValue}`}</p>
+              {detailOffer.terms && <p className="text-xs text-slate-400 border-t border-white/10 pt-2">{detailOffer.terms}</p>}
+              <Button className="w-full mt-4 bg-orange-400 text-black font-bold" onClick={() => setDetailOffer(null)}>Close</Button>
             </div>
           </div>
         )}

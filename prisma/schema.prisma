@@ -42,6 +42,8 @@ model User {
   referralReceived Referral?  @relation("ReferralReceived")
   referees         User[]    @relation("UserReferrer")
   offerRecommendation OfferRecommendation?
+  lastSeenAt      DateTime?
+  lastActiveAt    DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -69,6 +71,7 @@ model User {
   hostedTournaments Tournament[] @relation("TournamentHost")
   tournamentCaptains TournamentTeam[] @relation("TournamentCaptain")
   tournamentPlayers TournamentPlayer[]
+  userActivities    UserActivity[]
 
 }
 
@@ -192,6 +195,10 @@ model Booking {
   participants    BookingParticipant[]
   joinRequests    JoinRequest[]
   offerRedemptions OfferRedemption[]
+
+  @@index([facilityId, startTime])
+  @@index([facilityId, status])
+  @@index([userId])
 }
 
 model BookingParticipant {
@@ -304,6 +311,11 @@ model OfferRedemption {
   offer           Offer    @relation(fields: [offerId], references: [id])
   user            User     @relation(fields: [userId], references: [id])
   booking         Booking? @relation(fields: [bookingId], references: [id])
+
+  @@index([offerId, redeemedAt])
+  @@index([offerId, usedAt])
+  @@index([userId, redeemedAt])
+  @@index([status, usedAt])
 }
 
 model Tournament {
@@ -897,4 +909,25 @@ model BlogPost {
   facilityId String?
   createdAt  DateTime @default(now())
   facility   Facility? @relation(fields: [facilityId], references: [id], onDelete: SetNull)
+}
+
+enum ActivityType {
+  PAGE_VIEW
+  LOGIN
+  BOOKING_CREATED
+  BOOKING_CANCELLED
+  OFFER_REDEEMED
+  SEARCH
+  FACILITY_VIEW
+}
+
+model UserActivity {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      ActivityType
+  metadata  Json?
+  createdAt DateTime     @default(now())
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }

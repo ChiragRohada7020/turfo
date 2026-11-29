@@ -71,6 +71,7 @@ export default function SponsorDashboardPage() {
   const { data: offers, isLoading, refetch } = trpc.offers.myOffers.useQuery()
   const { data: recentRedemptions } = trpc.offers.recentRedemptions.useQuery({ limit: 5 })
   const { data: distributedCoupons } = trpc.offers.distributedCoupons.useQuery({ limit: 10 })
+  const { data: couponAnalytics } = trpc.offers.sponsorCouponAnalytics.useQuery({ months: 12 })
 
   const createOffer = trpc.offers.create.useMutation({
     onSuccess: () => {
@@ -369,6 +370,40 @@ export default function SponsorDashboardPage() {
               changeType="positive"
             />
           </div>
+
+          {/* Coupon Analytics */}
+          <Card className="bg-[#131C2E] border-white/10 mb-6">
+            <CardContent className="p-4">
+              <h3 className="text-sm font-bold mb-3">Coupon Analytics (12 months)</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+                <div>
+                  <p className="text-[10px] text-slate-400">Distributed</p>
+                  <p className="text-lg font-bold text-white">{couponAnalytics?.totals?.distributed ?? 0}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-400">Redeemed</p>
+                  <p className="text-lg font-bold text-green-400">{couponAnalytics?.totals?.redeemed ?? 0}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-400">Expired</p>
+                  <p className="text-lg font-bold text-red-400">{couponAnalytics?.totals?.expired ?? 0}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-slate-400">Redemption Rate</p>
+                  <p className="text-lg font-bold text-orange-400">{Math.round((couponAnalytics?.totals?.redemptionRate ?? 0) * 100)}%</p>
+                </div>
+              </div>
+              <div className="space-y-1">
+                {(couponAnalytics?.topCoupons || []).slice(0, 5).map((c: any) => (
+                  <div key={c.offerId} className="flex items-center justify-between text-xs border border-white/5 rounded px-2 py-1">
+                    <span className="text-white font-mono">{c.code}</span>
+                    <span className="text-slate-400">{c.redeemed}/{c.distributed} redeemed</span>
+                  </div>
+                ))}
+                {(couponAnalytics?.topCoupons?.length || 0) === 0 && <p className="text-slate-500 text-xs">No coupon data yet.</p>}
+              </div>
+            </CardContent>
+          </Card>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left column: charts */}

@@ -437,6 +437,7 @@ function OwnerDashboard({ session, myFacilities }: any) {
   const today = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().split("T")[0]
   const { data: todayBookings } = trpc.bookings.ownerBookings.useQuery({ dateFrom: today, dateTo: `${today}T23:59:59`, limit: 100 })
   const { data: analytics } = (trpc.bookings as any).ownerAnalytics.useQuery()
+  const { data: detailed } = (trpc.bookings as any).ownerDetailedAnalytics.useQuery()
 
   return (
     <>
@@ -585,9 +586,77 @@ function OwnerDashboard({ session, myFacilities }: any) {
             </div>
           </div>
         </CardContent>
-      </Card>
-    </>
-  )
+       </Card>
+
+       <Card className="mb-6 overflow-hidden rounded-2xl border-white/10 bg-[#131C2E]">
+         <CardHeader className="flex flex-row items-center justify-between px-5 pb-3 pt-4">
+           <CardTitle className="text-lg font-bold">Detailed Analytics</CardTitle>
+         </CardHeader>
+         <CardContent className="px-5 pb-5">
+           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+             <div className="p-3 rounded-xl bg-[#1B2940] border border-white/[0.08]">
+               <p className="text-xs text-slate-400">Total Bookings</p>
+               <p className="text-xl font-bold text-orange-300 mt-1">{detailed?.totals?.bookings || 0}</p>
+             </div>
+             <div className="p-3 rounded-xl bg-[#1B2940] border border-white/[0.08]">
+               <p className="text-xs text-slate-400">Completed</p>
+               <p className="text-xl font-bold text-green-400 mt-1">{detailed?.totals?.completed || 0}</p>
+             </div>
+             <div className="p-3 rounded-xl bg-[#1B2940] border border-white/[0.08]">
+               <p className="text-xs text-slate-400">Cancelled</p>
+               <p className="text-xl font-bold text-red-400 mt-1">{detailed?.totals?.cancelled || 0}</p>
+             </div>
+             <div className="p-3 rounded-xl bg-[#1B2940] border border-white/[0.08]">
+               <p className="text-xs text-slate-400">No-shows</p>
+               <p className="text-xl font-bold text-amber-400 mt-1">{detailed?.totals?.noShow || 0}</p>
+             </div>
+             <div className="p-3 rounded-xl bg-[#1B2940] border border-white/[0.08]">
+               <p className="text-xs text-slate-400">Unique Players</p>
+               <p className="text-xl font-bold text-blue-400 mt-1">{detailed?.totals?.uniquePlayers || 0}</p>
+             </div>
+             <div className="p-3 rounded-xl bg-[#1B2940] border border-white/[0.08]">
+               <p className="text-xs text-slate-400">Repeat Players</p>
+               <p className="text-xl font-bold text-purple-400 mt-1">{detailed?.totals?.repeatPlayers || 0}</p>
+             </div>
+             <div className="p-3 rounded-xl bg-[#1B2940] border border-white/[0.08]">
+               <p className="text-xs text-slate-400">Avg Duration (min)</p>
+               <p className="text-xl font-bold text-orange-400 mt-1">{Math.round(detailed?.totals?.avgDuration || 0)}</p>
+             </div>
+             <div className="p-3 rounded-xl bg-[#1B2940] border border-white/[0.08]">
+               <p className="text-xs text-slate-400">Coupon Redemptions</p>
+               <p className="text-xl font-bold text-green-400 mt-1">{detailed?.totals?.couponRedemptions || 0}</p>
+             </div>
+           </div>
+           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+             <div>
+               <p className="text-sm font-bold mb-2">Top Players</p>
+               <div className="space-y-1">
+                 {(detailed?.topPlayers || []).slice(0, 5).map((p: any) => (
+                   <div key={p.userId} className="flex items-center justify-between text-xs border border-white/5 rounded px-2 py-1">
+                     <span className="text-white">{p.name}</span>
+                     <span className="text-slate-400">{p.bookings} bookings</span>
+                   </div>
+                 ))}
+                 {(detailed?.topPlayers?.length || 0) === 0 && <p className="text-slate-500 text-xs">No data.</p>}
+               </div>
+             </div>
+             <div>
+               <p className="text-sm font-bold mb-2">Court Utilization</p>
+               <div className="space-y-1">
+                 {(detailed?.courtUtilization || []).slice(0, 5).map((c: any) => (
+                   <div key={c.courtId} className="flex items-center justify-between text-xs border border-white/5 rounded px-2 py-1">
+                     <span className="text-white">{c.name}</span>
+                     <span className="text-slate-400">{c.bookings} bookings</span>
+                   </div>
+                 ))}
+                 {(detailed?.courtUtilization?.length || 0) === 0 && <p className="text-slate-500 text-xs">No data.</p>}
+               </div>
+             </div>
+           </div>
+         </CardContent>
+       </Card>
+     </>
+   )
 }
 
 function Brand() {
