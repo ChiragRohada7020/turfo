@@ -69,7 +69,17 @@ export default function BookAtVenuePage() {
   const isOwner = session?.user?.role === "OWNER"
   const ownerFacilities = trpc.facilities.myFacilities.useQuery(undefined, { enabled: !!session && isOwner })
   const publicFacilities = trpc.facilities.list.useQuery({ ...(city ? { city } : {}), ...(lat != null ? { latitude: lat } : {}), ...(lng != null ? { longitude: lng } : {}), radiusKm: 1, venueOnly: true, page: 1, limit: 20 }, { enabled: !!session && !isOwner && lat != null && lng != null })
-  const ownerFacilitiesFiltered = (ownerFacilities.data || []).filter((f: any) => !(f.latitude == null || f.longitude == null || (f.latitude === 0 && f.longitude === 0)))
+  const ownerFacilitiesFiltered = (ownerFacilities.data || []).filter((f: any) => {
+    if (f.latitude == null || f.longitude == null || (f.latitude === 0 && f.longitude === 0)) return false
+    if (lat == null || lng == null) return false
+    const toRad = (d: number) => (d * Math.PI) / 180
+    const R = 6371
+    const dLat = toRad(f.latitude - lat)
+    const dLon = toRad(f.longitude - lng)
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(f.latitude)) * Math.sin(dLon / 2) ** 2
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+    return R * c <= 1
+  })
   const facilitiesData = isOwner ? { facilities: ownerFacilitiesFiltered } : publicFacilities.data
 
   const slotsQuery = trpc.courts.availability.useQuery({ courtId: slotsCourt?.courtId || "", date: today }, { enabled: !!slotsCourt })
