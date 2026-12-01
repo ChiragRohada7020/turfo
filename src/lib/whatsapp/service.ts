@@ -410,4 +410,14 @@ if (typeof window === "undefined" && !isBuildOrExport) {
     baileysError = err.message
     console.error("[Baileys] auto-connect failed:", err.message)
   })
+  // Watchdog: ensure WhatsApp stays connected; reconnect if dropped
+  setInterval(() => {
+    if (!isWhatsAppAuthenticated() && !isConnecting) {
+      console.log("[Baileys] Watchdog: not authenticated, reconnecting...")
+      connectWhatsApp().catch((err) => {
+        baileysError = err.message
+        console.error("[Baileys] watchdog reconnect failed:", err.message)
+      })
+    }
+  }, 30000)
 }
