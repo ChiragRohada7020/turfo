@@ -100,8 +100,22 @@ export async function connectWhatsApp(force = false) {
             }, 8000)
           })()
         } else {
+          // Logged out: clear stale session and reconnect to generate a fresh QR
+          console.log("[Baileys] Logged out. Clearing session and generating fresh QR.")
+          try {
+            rmSync(WHATSAPP_SESSION_DIR, { recursive: true, force: true })
+            mkdirSync(WHATSAPP_SESSION_DIR, { recursive: true })
+          } catch (e) {
+            console.error("[Baileys] Failed to clear session:", e)
+          }
           sock = null
           isConnecting = false
+          setTimeout(() => {
+            connectWhatsApp().catch((err) => {
+              baileysError = err.message
+              console.error("[Baileys] reconnect after logout failed:", err.message)
+            })
+          }, 5000)
         }
       }
     })
