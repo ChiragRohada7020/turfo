@@ -208,10 +208,12 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
               <div className="hidden sm:flex items-center gap-2 rounded-lg border border-white/10 bg-[#080f15] px-3 py-1.5 text-xs text-slate-300">
                 <MapPin className="h-3 w-3" /> {facility?.city || "Location"}
               </div>
-              <Button variant="outline" size="icon" className="border-white/10 text-slate-300 hover:text-white h-8 w-8">
+              <Link href="/notifications" className="inline-flex items-center justify-center rounded-lg border border-white/10 text-slate-300 hover:text-white h-8 w-8">
                 <Bell className="h-4 w-4" />
-              </Button>
-              <Image src="/placeholder.svg" alt="user" width={28} height={28} className="rounded-full border border-white/10" />
+              </Link>
+              <Link href="/dashboard/settings">
+                <Image src="/placeholder.svg" alt="user" width={28} height={28} className="rounded-full border border-white/10" />
+              </Link>
             </div>
           </div>
         </header>
