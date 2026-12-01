@@ -32,6 +32,7 @@ import {
   Coffee,
   PlusCircle,
   Loader2,
+  User,
 } from "lucide-react"
 import { formatDate, cn, formatCurrency } from "@/lib/utils"
 import { trpc } from "@/lib/trpc"
@@ -211,8 +212,8 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
               <Link href="/notifications" className="inline-flex items-center justify-center rounded-lg border border-white/10 text-slate-300 hover:text-white h-8 w-8">
                 <Bell className="h-4 w-4" />
               </Link>
-              <Link href="/dashboard/settings">
-                <Image src="/placeholder.svg" alt="user" width={28} height={28} className="rounded-full border border-white/10" />
+              <Link href="/dashboard/settings" className="inline-flex items-center justify-center rounded-full border border-white/10 bg-[#182238] h-8 w-8 text-slate-300 hover:text-white">
+                <User className="h-4 w-4" />
               </Link>
             </div>
           </div>
