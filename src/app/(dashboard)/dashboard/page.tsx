@@ -136,14 +136,6 @@ export default function DashboardPage() {
           onMobileOpenChange={setSidebarOpen}
           extra={
             <>
-              <div className="border-t border-white/[0.08] p-4">
-                <button
-                  onClick={() => signOut({ callbackUrl: "/" })}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-400"
-                >
-                  <LogOut className="h-4 w-4" /> Sign Out
-                </button>
-              </div>
             </>
           }
         />
