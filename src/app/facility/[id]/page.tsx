@@ -8,6 +8,8 @@ import { useSession } from "next-auth/react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs"
+import { Share } from "lucide-react"
 import {
   MapPin,
   Clock,
@@ -220,6 +222,51 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
         </header>
 
         <div className="px-4 py-6 md:px-8">
+          <Breadcrumbs
+            items={[
+              { label: "Home", href: "/" },
+              { label: "Search", href: "/search" },
+              { label: facility.city, href: `/search?city=${encodeURIComponent(facility.city)}` },
+              { label: facility.name, href: `/facility/${facility.id}` },
+            ]}
+          />
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "SportsActivityLocation",
+                name: facility.name,
+                url: `https://strikora.in/facility/${facility.id}`,
+                image: facility.images?.[0] || null,
+                address: {
+                  "@type": "PostalAddress",
+                  streetAddress: facility.address,
+                  addressLocality: facility.city,
+                  addressRegion: facility.state,
+                  addressCountry: facility.country || "IN",
+                  postalCode: facility.postalCode,
+                },
+                geo: {
+                  "@type": "GeoCoordinates",
+                  latitude: facility.latitude,
+                  longitude: facility.longitude,
+                },
+                telephone: facility.contactPhone || facility.whatsappNumber || undefined,
+                description: facility.description,
+                sports: facility.sportTypes?.join(", ") || "",
+                openingHoursSpecification: {
+                  "@type": "OpeningHoursSpecification",
+                  opens: facility.openTime || "06:00",
+                  closes: facility.closeTime || "22:00",
+                },
+                amenityFeature: (facility.amenities || []).map((a) => ({
+                  "@type": "LocationFeatureSpecification",
+                  name: a,
+                })),
+              }),
+            }}
+          />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <main className="lg:col-span-7 space-y-6">
               {!bookMode && (
@@ -232,7 +279,7 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                       <img
                         key={activeImageIndex}
                         src={images[activeImageIndex]}
-                        alt={facility.name}
+                        alt={`${facility.name} - ${facility.sportTypes?.map((s: string) => s.replace(/_/g, " ")).join(", ") || "sports"} turf in ${facility.city}, ${facility.state}, image ${activeImageIndex + 1} of ${images.length}`}
                         className="absolute inset-0 h-full w-full object-cover"
                       />
                       <div className="absolute bottom-4 right-4 z-10 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur text-xs font-medium text-white">
@@ -274,7 +321,7 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                           i === activeImageIndex ? "border-lime-400" : "border-white/10"
                         )}
                       >
-                        <img src={images[i]} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                        <img src={images[i]} alt={`${facility.name} thumbnail ${i + 1}`} className="absolute inset-0 h-full w-full object-cover" />
                       </button>
                     ))}
                   </div>
@@ -295,6 +342,35 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                 </Button>
                   <span className="flex items-center gap-1 text-sm text-slate-400"><Clock className="w-4 h-4" /> Open: 6:00 AM – 12:00 AM</span>
                   <span className="flex items-center gap-1 text-sm text-slate-400"><Star className="w-4 h-4 fill-yellow-400 text-yellow-400" /><span className="font-medium">{avgRating.toFixed(1)}</span> ({reviewCount} reviews)</span>
+                </div>
+                <div className="flex gap-2 mt-3">
+                  <a
+                    href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://strikora.in/facility/${facility.id}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center w-9 h-9 rounded-xl border border-white/10 bg-[#080f15] hover:bg-white/5 hover:text-white transition-colors"
+                    aria-label="Share on Facebook"
+                  >
+                    <Share className="h-4 w-4" />
+                  </a>
+                  <a
+                    href={`https://x.com/intent/tweet?text=${encodeURIComponent(`Check out ${facility.name} in ${facility.city} - Book on Strikora`)}&url=${encodeURIComponent(`https://strikora.in/facility/${facility.id}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center w-9 h-9 rounded-xl border border-white/10 bg-[#080f15] hover:bg-white/5 hover:text-white transition-colors"
+                    aria-label="Share on X"
+                  >
+                    <Share className="h-4 w-4" />
+                  </a>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`Check out ${facility.name} in ${facility.city} - Book on Strikora: https://strikora.in/facility/${facility.id}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center w-9 h-9 rounded-xl border border-white/10 bg-[#080f15] hover:bg-white/5 hover:text-white transition-colors"
+                    aria-label="Share on WhatsApp"
+                  >
+                    <Share className="h-4 w-4" />
+                  </a>
                 </div>
                </>
              )}
@@ -351,13 +427,45 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
 
               {!bookMode && (
                 <>
-               {/* About */}
-               <div className="hidden">
-                 <h2 className="text-sm font-bold text-white mb-3">About This Turf</h2>
-                 <p className="text-sm text-slate-400 leading-relaxed">
-                   {facility.description || `Premium multi-sport turf with dedicated ${sportLabel} courts, professional lighting, clean amenities, and a great playing experience.`}
-                 </p>
+               {/* FAQ */}
+               <div className="mt-8">
+                 <h2 className="text-sm font-bold text-white mb-3">Frequently Asked Questions</h2>
+                 <div className="grid gap-3">
+                   {[
+                     {
+                       q: `What sports can I play at ${facility.name}?`,
+                       a: `You can play ${facility.sportTypes?.map((s: string) => s.replace(/_/g, " ")).join(", ") || "multiple sports"} at ${facility.name} in ${facility.city}.`,
+                     },
+                     {
+                       q: `Where is ${facility.name} located?`,
+                       a: `${facility.name} is located at ${facility.address}, ${facility.city}, ${facility.state}.`,
+                     },
+                     {
+                       q: `What are the opening hours of ${facility.name}?`,
+                       a: `${facility.name} is open from ${facility.openTime || "06:00"} to ${facility.closeTime || "22:00"}.`,
+                     },
+                     {
+                       q: `How do I book a turf at ${facility.name}?`,
+                       a: `Select your sport, pick a date and time slot on Strikora, then pay online to get instant booking confirmation with a QR code.`,
+                     },
+                     {
+                       q: `Does ${facility.name} have parking?`,
+                       a: (facility.amenities || []).includes("parking") ? "Yes, parking is available at this facility." : "Parking is not listed as an amenity for this facility.",
+                     },
+                     {
+                       q: `Can I cancel my booking at ${facility.name}?`,
+                       a: "Yes, you can cancel or reschedule your booking through Strikora. Check the cancellation policy at the time of booking.",
+                     },
+                   ].map((faq, idx) => (
+                     <div key={idx} className="rounded-lg border border-white/10 bg-[#080f15] p-4">
+                       <h3 className="text-sm font-medium text-white mb-1">{faq.q}</h3>
+                       <p className="text-sm text-slate-400">{faq.a}</p>
+                     </div>
+                   ))}
+                 </div>
                </div>
+               </>
+              )}
 
               {/* Amenities */}
               <div>
@@ -374,8 +482,6 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                   })}
                 </div>
                </div>
-                </>
-              )}
 
                 {/* Courts grid */}
               <div>

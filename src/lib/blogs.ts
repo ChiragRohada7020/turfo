@@ -190,4 +190,34 @@ export const BLOGS: BlogPost[] = [
     image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=1200&q=80",
     content: "Booking a turf for a whole team or a local tournament is different from booking for yourself. Here is how to do it smoothly in Pachora.\n\n## Book for Multiple Players\n- Choose a turf that fits your group size (5v5, 7v7 or 11v11)\n- Pick a date and time that works for everyone\n- Book the full slot so you do not have to share the turf\n\n## Organizing a Tournament\n- Decide the format (5v5, 7v7 or 11v11 football, or cricket nets)\n- Book consecutive time slots if you have multiple matches\n- Collect payments from teammates before booking to avoid last-minute cancellations\n\n## Why Use Strikora for Group Bookings\n- See which turfs can accommodate your team size\n- Book multiple slots in one go\n- Get a single confirmation for all your bookings\n\nGather your team and book your next match on Strikora!"
   },
+  {
+    slug: "book-a-game-online",
+    title: "How to Book a Game Online: Football, Cricket, Badminton & Pickleball",
+    description: "Book a game online in minutes. Find football, cricket, badminton and pickleball venues, check real-time availability and confirm instantly on Strikora.",
+    date: "2026-12-01",
+    readTime: "5 min read",
+    category: "Guide",
+    image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=1200&q=80",
+    content: "Want to book a game online without calling multiple venues? Strikora lets you find and book sports facilities for football, cricket, badminton and pickleball in just a few taps.\n\n## Why Book a Game Online\n\n- **Instant confirmation** - No waiting for callbacks or phone calls\n- **Real-time availability** - See which slots are free right now\n- **Price comparison** - Compare venues side by side before you book\n- **Easy cancellation** - Reschedule or cancel without hassle\n\n## Sports You Can Book\n\n- **Football** - 5v5, 7v7 and 11v11 turfs\n- **Cricket** - Full grounds and practice nets\n- **Badminton** - Indoor AC and outdoor courts\n- **Pickleball** - Dedicated courts\n- **PS5 Gaming** - Gaming zones with PlayStation 5\n\n## How to Book a Game in 4 Steps\n\n1. **Search** - Enter your city and select your sport\n2. **Compare** - View venues with prices, ratings, timings and photos\n3. **Select Slot** - Pick your date and time\n4. **Pay & Confirm** - Pay online and get instant confirmation with a QR code\n\nStop calling venues one by one. Book your next game online on Strikora today!"
+  },
+  {
+    slug: "book-turf-near-me",
+    title: "Book a Turf Near You: Find & Book Sports Grounds in Your City",
+    description: "Book a turf near you in Pachora, Jalgaon, Bhusawal, Chalisgaon, Dhule, Nashik, Bhadgaon or Amalner. Find sports grounds with real-time availability and instant booking.",
+    date: "2026-12-02",
+    readTime: "5 min read",
+    category: "Guide",
+    image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=1200&q=80",
+    content: "Looking to book a turf near you? Whether you are in Pachora, Jalgaon, Bhusawal, Chalisgaon, Dhule, Nashik, Bhadgaon or Amalner, Strikora helps you find sports grounds nearby and book them online instantly.\n\n## Cities We Cover\n\n- **Pachora** - Football, cricket, badminton and pickleball turfs\n- **Jalgaon** - Sports grounds and practice nets\n- **Bhusawal** - Football and cricket facilities\n- **Chalisgaon** - Multi-sport venues\n- **Dhule** - Turfs and sports complexes\n- **Nashik** - Premium sports facilities\n- **Bhadgaon** - Local sports grounds\n- **Amalner** - Football and cricket venues\n\n## How to Book a Turf Near You\n\n1. Open Strikora on your phone or computer\n2. Allow location access or enter your city name\n3. Select your sport - football, cricket, badminton or pickleball\n4. Browse nearby turfs with real-time availability\n5. Pick a slot, pay online and get instant confirmation\n\n## Benefits of Booking Near You\n\n- Save travel time\n- Play at familiar venues\n- Easy to reach with friends\n- Last-minute slot availability\n\nBook a turf near you on Strikora and start playing today!"
+  },
+  {
+    slug: "book-turf-bhadgaon-amalner-dhule",
+    title: "Book a Turf in Bhadgaon, Amalner & Dhule: Venues & Slots",
+    description: "Book a turf in Bhadgaon, Amalner or Dhule. Find football, cricket and badminton venues, check prices and book slots online on Strikora.",
+    date: "2026-12-02",
+    readTime: "5 min read",
+    category: "Guide",
+    image: "https://images.unsplash.com/photo-1551958219-acbc62478c00?w=1200&q=80",
+    content: "Looking to book a turf in Bhadgaon, Amalner or Dhule? These cities in Jalgaon and Dhule districts have growing sports infrastructure. Here is a guide to booking turfs in each city.\n\n## Book a Turf in Bhadgaon\n\nBhadgaon has local sports grounds for football and cricket. Evening slots are popular, so book in advance through Strikora to secure your preferred time.\n\n## Book a Turf in Amalner\n\nAmalner offers football and cricket venues with practice nets. Compare prices and facilities on Strikora before you book.\n\n## Book a Turf in Dhule\n\nDhule has sports complexes and turfs for football, cricket and badminton. Weekend evenings fill up fast, so book 2-3 days ahead.\n\n## Booking Tips for All Three Cities\n\n- Book weekend slots at least 2-3 days in advance\n- Weekday mornings are usually cheaper\n- Check real-time availability on Strikora before traveling\n- Pay online and get instant QR code confirmation\n\nBook your next turf in Bhadgaon, Amalner or Dhule on Strikora today!"
+  },
 ]

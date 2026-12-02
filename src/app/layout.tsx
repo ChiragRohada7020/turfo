@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
-import PushNotificationRegistrar from "@/components/PushNotificationRegistrar"
 import ActivityTracker from "@/components/ActivityTracker"
 import { MobileBottomNav } from "@/components/layout/Header"
 import { Providers } from "./providers"
@@ -148,13 +147,12 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground">
         <Providers>
-          <main className="min-h-screen pb-16 md:pb-0">
+        <main className="min-h-screen pb-16 md:pb-0">
             {children}
+      </main>
       <MobileBottomNav />
-      <PushNotificationRegistrar />
       <ActivityTracker />
-          </main>
-          <Toaster />
+      <Toaster />
         </Providers>
       </body>
     </html>
