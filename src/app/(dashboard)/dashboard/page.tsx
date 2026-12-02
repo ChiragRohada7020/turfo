@@ -116,7 +116,6 @@ export default function DashboardPage() {
           session={session}
           extra={
             <>
-              {!isOwner && <InviteFriends />}
               <div className="border-t border-white/[0.08] p-4 pb-20">
                 <button
                   onClick={() => signOut({ callbackUrl: "/" })}
@@ -654,18 +653,6 @@ function OwnerDashboard({ session, myFacilities }: any) {
        </Card>
      </>
    )
-}
-
-function InviteFriends() {
-  return (
-    <div className="mx-4 mb-5 rounded-2xl border border-orange-500/20 bg-gradient-to-br from-[#17233A] to-[#101A2B] p-4 text-center">
-      <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-3xl">⚽</div>
-      <p className="text-base font-bold">Invite Friends</p>
-      <p className="mt-1 text-sm font-semibold text-amber-300">Earn rewards</p>
-      <p className="mt-1 text-xs leading-5 text-slate-400">for each friend who books!</p>
-      <Button asChild size="sm" className="mt-3 rounded-xl bg-orange-400 font-bold text-black hover:bg-orange-300"><Link href="/dashboard/referrals">Invite Now <ChevronRight className="ml-1 h-3.5 w-3.5" /></Link></Button>
-    </div>
-  )
 }
 
 function QuickAction({ href, title, subtitle, icon: Icon, primary = false }: { href: string; title: string; subtitle: string; icon: any; primary?: boolean }) {
