@@ -28,6 +28,16 @@ import { toast } from "@/hooks/use-toast"
 export default function SponsorOffersPage() {
   const { data: session, status } = useSession()
   const [createOpen, setCreateOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [editingOffer, setEditingOffer] = useState<{
+    id: string
+    maxUses: number
+    redeemedCount: number
+    imageUrl: string
+    code: string
+  } | null>(null)
+  const [editMaxUses, setEditMaxUses] = useState("")
+  const [editImageUrl, setEditImageUrl] = useState("")
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [offerSearch, setOfferSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all")
@@ -61,6 +71,16 @@ export default function SponsorOffersPage() {
     onSuccess: () => {
       toast({ title: "Offer Created", description: "Your offer is pending admin approval" })
       setCreateOpen(false)
+      refetch()
+    },
+    onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+  })
+
+  const editOffer = trpc.offers.update.useMutation({
+    onSuccess: () => {
+      toast({ title: "Offer Updated", description: "Coupon count and image updated" })
+      setEditOpen(false)
+      setEditingOffer(null)
       refetch()
     },
     onError: (e) => toast({ title: "Error", description: e.message, variant: "destructive" }),
@@ -316,6 +336,103 @@ export default function SponsorOffersPage() {
                   </div>
                 </DialogContent>
               </Dialog>
+
+              {/* Edit Offer Dialog */}
+              <Dialog open={editOpen} onOpenChange={setEditOpen}>
+                <DialogContent className="max-w-md bg-[#131C2E] border border-white/10 text-white rounded-2xl shadow-2xl">
+                  <DialogHeader className="space-y-1 p-6 pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-400/10">
+                        <Tag className="h-5 w-5 text-orange-400" />
+                      </div>
+                      <div>
+                        <DialogTitle className="text-xl font-bold text-white">Edit Offer</DialogTitle>
+                        <p className="text-xs text-slate-400">
+                          Coupon code: <span className="font-mono text-orange-300">{editingOffer?.code}</span>
+                        </p>
+                      </div>
+                    </div>
+                  </DialogHeader>
+                  <div className="p-6 space-y-4">
+                    {/* Coupons */}
+                    <div className="space-y-2">
+                      <Label className="text-xs font-medium text-slate-300">Number of Coupons</Label>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          value={editMaxUses}
+                          onChange={(e) => setEditMaxUses(e.target.value)}
+                          className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">
+                          Min: {editingOffer?.redeemedCount || 0}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-500">
+                        Cannot be less than redeemed coupons ({editingOffer?.redeemedCount || 0}).
+                      </p>
+                    </div>
+
+                    {/* Image */}
+                    <div className="space-y-2">
+                      <Label className="text-xs font-medium text-slate-300">Offer Image</Label>
+                      <div className="flex flex-col sm:flex-row gap-3 items-center">
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e: React.ChangeEvent<HTMLInputElement>) => {
+                            const file = e.target.files?.[0]
+                            if (!file) return
+                            const formData = new FormData()
+                            formData.append("file", file)
+                            try {
+                              const res = await fetch("/api/upload/offer-image", { method: "POST", body: formData })
+                              const data = await res.json()
+                              if (!res.ok) throw new Error(data.error || "Upload failed")
+                              setEditImageUrl(data.url)
+                              toast({ title: "Uploaded", description: "Image uploaded" })
+                            } catch (err: any) {
+                              toast({ title: "Error", description: err.message, variant: "destructive" })
+                            }
+                          }}
+                          className="bg-[#0B1020]/50 border-white/10 text-white focus:border-orange-400 focus:ring-orange-400/20 cursor-pointer"
+                        />
+                        {editImageUrl && (
+                          <img src={editImageUrl} alt="preview" className="h-20 w-24 object-cover rounded-lg border border-white/10" />
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-[10px] text-slate-500">
+                      Only coupon count and image can be edited. Code, title, discount and dates are fixed.
+                    </p>
+                  </div>
+                  <div className="flex justify-end gap-2 p-4 border-t border-white/10">
+                    <Button variant="outline" className="border-white/10 text-white hover:bg-white/5 px-4" onClick={() => setEditOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      className="bg-orange-400 font-bold text-black hover:bg-orange-300 px-6"
+                      disabled={editOffer.isPending || !editMaxUses}
+                      onClick={() => {
+                        if (!editingOffer) return
+                        const newMaxUses = Number(editMaxUses)
+                        if (newMaxUses < editingOffer.redeemedCount) {
+                          toast({ title: "Invalid", description: "Coupon count cannot be less than redeemed coupons", variant: "destructive" })
+                          return
+                        }
+                        editOffer.mutate({
+                          offerId: editingOffer.id,
+                          maxUses: newMaxUses,
+                          imageUrl: editImageUrl || undefined,
+                        })
+                      }}
+                    >
+                      {editOffer.isPending ? "Saving..." : "Save Changes"}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
           </div>
 
           <Card className="bg-[#131C2E] border-white/10">
@@ -410,6 +527,25 @@ export default function SponsorOffersPage() {
                           onClick={() => generateAvail.mutate({ offerId: offer.id, validityDays: 7 })}
                         >
                           {generateAvail.isPending ? "..." : "Generate Avail"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-[10px] border-white/10 text-white hover:bg-white/5"
+                          onClick={() => {
+                            setEditingOffer({
+                              id: offer.id,
+                              maxUses: Number(offer.maxUses || 0),
+                              redeemedCount: Number(offer.redeemedCount || 0),
+                              imageUrl: offer.imageUrl || "",
+                              code: offer.code,
+                            })
+                            setEditMaxUses(String(offer.maxUses || 0))
+                            setEditImageUrl(offer.imageUrl || "")
+                            setEditOpen(true)
+                          }}
+                        >
+                          Edit
                         </Button>
                       </div>
                     </div>
