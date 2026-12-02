@@ -137,7 +137,6 @@ export default function DashboardPage() {
           onMobileOpenChange={setSidebarOpen}
           extra={
             <>
-              {!isOwner && <InviteFriends />}
               <div className="border-t border-white/[0.08] p-4">
                 <button
                   onClick={() => signOut({ callbackUrl: "/" })}
