@@ -2439,6 +2439,52 @@ export const appRouter = createTRPCRouter({
 
         await prisma.booking.update({ where: { id: booking.id }, data: { status: BookingStatus.COMPLETED } })
 
+        // Auto-assign Wing King coupon on player's first completed booking
+        try {
+          const completedCount = await prisma.booking.count({
+            where: { userId: booking.userId, status: BookingStatus.COMPLETED },
+          })
+          if (completedCount === 1) {
+            const wingKingOffer = await prisma.offer.findUnique({ where: { code: "WINGKING" } })
+            if (wingKingOffer) {
+              const alreadyHas = await prisma.offerRedemption.findFirst({
+                where: { offerId: wingKingOffer.id, userId: booking.userId },
+              })
+              if (!alreadyHas) {
+                const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+                const { randomBytes: rb } = await import("crypto")
+                const bytes = rb(6)
+                let code = ""
+                for (let i = 0; i < bytes.length; i++) code += alphabet[bytes[i] % alphabet.length]
+                await prisma.offerRedemption.create({
+                  data: {
+                    offerId: wingKingOffer.id,
+                    userId: booking.userId,
+                    verificationCode: code,
+                    discountApplied: wingKingOffer.discountValue,
+                    status: "ACTIVE",
+                  },
+                })
+                if (booking.user?.phone) {
+                  try {
+                    const { sendWhatsAppMessage } = await import("@/lib/whatsapp/service")
+                    const msg = `🎁 *Wing King Coupon - Your First Booking Reward!*
+
+*Offer:* Wing King Coupon
+*Code:* ${code}
+*Discount:* ${wingKingOffer.discountValue}% OFF
+*Valid till:* ${new Date(wingKingOffer.validTo).toLocaleDateString("en-IN")}
+
+Use this code on your next turf booking.
+🌐 https://strikora.in`
+                    await sendWhatsAppMessage(booking.user.phone, msg)
+                  } catch (e) { console.error("Failed to send Wing King WhatsApp:", e) }
+                }
+              }
+            }
+          }
+        } catch (e) { console.error("Failed to auto-assign Wing King coupon:", e) }
+
         try { await onBookingCompleted(booking.userId, booking.id) } catch (e) { console.error(e) }
 
         // Credit reward points (5 points per hour booked) after completion
@@ -2506,6 +2552,52 @@ Thank you for playing! 🌐 https://strikora.in`
         if (booking.status === BookingStatus.COMPLETED) throw new Error("Booking already completed")
 
         await prisma.booking.update({ where: { id: booking.id }, data: { status: BookingStatus.COMPLETED } })
+
+        // Auto-assign Wing King coupon on player's first completed booking
+        try {
+          const completedCount = await prisma.booking.count({
+            where: { userId: booking.userId, status: BookingStatus.COMPLETED },
+          })
+          if (completedCount === 1) {
+            const wingKingOffer = await prisma.offer.findUnique({ where: { code: "WINGKING" } })
+            if (wingKingOffer) {
+              const alreadyHas = await prisma.offerRedemption.findFirst({
+                where: { offerId: wingKingOffer.id, userId: booking.userId },
+              })
+              if (!alreadyHas) {
+                const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+                const { randomBytes: rb } = await import("crypto")
+                const bytes = rb(6)
+                let code = ""
+                for (let i = 0; i < bytes.length; i++) code += alphabet[bytes[i] % alphabet.length]
+                await prisma.offerRedemption.create({
+                  data: {
+                    offerId: wingKingOffer.id,
+                    userId: booking.userId,
+                    verificationCode: code,
+                    discountApplied: wingKingOffer.discountValue,
+                    status: "ACTIVE",
+                  },
+                })
+                if (booking.user?.phone) {
+                  try {
+                    const { sendWhatsAppMessage } = await import("@/lib/whatsapp/service")
+                    const msg = `🎁 *Wing King Coupon - Your First Booking Reward!*
+
+*Offer:* Wing King Coupon
+*Code:* ${code}
+*Discount:* ${wingKingOffer.discountValue}% OFF
+*Valid till:* ${new Date(wingKingOffer.validTo).toLocaleDateString("en-IN")}
+
+Use this code on your next turf booking.
+🌐 https://strikora.in`
+                    await sendWhatsAppMessage(booking.user.phone, msg)
+                  } catch (e) { console.error("Failed to send Wing King WhatsApp:", e) }
+                }
+              }
+            }
+          }
+        } catch (e) { console.error("Failed to auto-assign Wing King coupon:", e) }
 
         try { await onBookingCompleted(booking.userId, booking.id) } catch (e) { console.error(e) }
 
