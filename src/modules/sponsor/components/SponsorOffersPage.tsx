@@ -130,165 +130,192 @@ export default function SponsorOffersPage() {
                 <h1 className="text-2xl font-bold text-white">My Offers</h1>
               </div>
             </div>
-            <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-              <DialogTrigger asChild>
-                <Button className="bg-orange-400 font-bold text-black flex items-center gap-2 hover:bg-orange-300 w-full sm:w-auto">
-                  <Plus className="w-4 h-4" /> Create New Offer
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl bg-[#131C2E] border border-white/10 text-white rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader className="space-y-1">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-400/10">
-                      <Tag className="h-5 w-5 text-orange-400" />
-                    </div>
-                    <div>
-                      <DialogTitle className="text-xl font-bold">Create New Offer</DialogTitle>
-                      <p className="text-xs text-slate-400">Fill in the details to publish a new coupon for players</p>
-                    </div>
-                  </div>
-                </DialogHeader>
-                <div className="space-y-6 py-2">
-                  {/* Basic info */}
-                  <div className="space-y-4 rounded-xl border border-white/5 bg-[#182238] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Basic Info</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-slate-300">Title</Label>
-                        <Input value={newOffer.title} onChange={(e) => setNewOffer({ ...newOffer, title: e.target.value })} placeholder="Offer title" className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+              <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-orange-400 font-bold text-black flex items-center gap-2 hover:bg-orange-300 w-full sm:w-auto">
+                    <Plus className="w-4 h-4" /> Create New Offer
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl bg-[#131C2E] border border-white/10 text-white rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader className="space-y-1 p-6 pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-400/10">
+                        <Tag className="h-5 w-5 text-orange-400" />
+                      </div>
+                      <div>
+                        <DialogTitle className="text-xl font-bold text-white">Create New Offer</DialogTitle>
+                        <p className="text-xs text-slate-400">Fill in the details to publish a new coupon for players</p>
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="text-slate-300">Description</Label>
-                      <Textarea value={newOffer.description} onChange={(e) => setNewOffer({ ...newOffer, description: e.target.value })} placeholder="Describe your offer" className="bg-[#182238] border-white/10 text-white focus:border-orange-400 min-h-[80px]" />
-                      <p className="text-xs text-slate-500">{(newOffer.description || "").trim().split(/\s+/).filter(Boolean).length}/30 words</p>
+                  </DialogHeader>
+                  <div className="space-y-5 p-6">
+                    {/* Auto-generated code badge */}
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-400/10">
+                        <Tag className="h-4 w-4 text-orange-400" />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Offer Code</p>
+                        <span className="font-mono text-sm font-bold text-orange-300 bg-orange-400/10 px-2.5 py-1 rounded border border-orange-400/20">{newOffer.code}</span>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="text-slate-300">Terms & Conditions</Label>
-                      <Textarea value={newOffer.terms} onChange={(e) => setNewOffer({ ...newOffer, terms: e.target.value })} placeholder="Add terms and conditions" className="bg-[#182238] border-white/10 text-white focus:border-orange-400 min-h-[80px]" />
-                    </div>
-                  </div>
 
-                  {/* Discount */}
-                  <div className="space-y-4 rounded-xl border border-white/5 bg-[#182238] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Discount</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-slate-300">Type</Label>
-                        <select value={newOffer.discountType} onChange={(e) => setNewOffer({ ...newOffer, discountType: e.target.value })} className="w-full bg-[#182238] border border-white/10 rounded-md px-3 py-2 text-white focus:border-orange-400">
-                          <option value="PERCENTAGE">Percentage</option>
-                          <option value="FIXED">Fixed Amount</option>
-                        </select>
+                    {/* Basic info */}
+                    <section className="space-y-4 rounded-xl border border-white/5 bg-[#182238]/50 p-5 backdrop-blur-sm">
+                      <div className="flex items-center gap-2 mb-3">
+                        <div className="h-2.5 w-2.5 rounded-full bg-orange-400"></div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Offer Details</p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-300">Title</Label>
+                          <Input value={newOffer.title} onChange={(e) => setNewOffer({ ...newOffer, title: e.target.value })} placeholder="Enter offer title" className="bg-[#0B1020]/50 border-white/10 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-300">Discount Type</Label>
+                          <select value={newOffer.discountType} onChange={(e) => setNewOffer({ ...newOffer, discountType: e.target.value })} className="w-full bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20 appearance-none">
+                            <option value="PERCENTAGE">Percentage</option>
+                            <option value="FIXED">Fixed Amount</option>
+                          </select>
+                        </div>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-slate-300">Value</Label>
-                        <Input type="number" value={newOffer.discountValue} onChange={(e) => setNewOffer({ ...newOffer, discountValue: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                        <Label className="text-xs font-medium text-slate-300">Description</Label>
+                        <Textarea value={newOffer.description} onChange={(e) => setNewOffer({ ...newOffer, description: e.target.value })} placeholder="Briefly describe your offer" className="bg-[#0B1020]/50 border-white/10 text-white focus:border-orange-400 focus:ring-orange-400/20 min-h-[80px]" />
+                        <p className="text-[10px] text-slate-500">{`${(newOffer.description || "").trim().split(/\s+/).filter(Boolean).length}/30 words`}</p>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-slate-300">Max Discount (₹)</Label>
-                        <Input type="number" value={newOffer.maxDiscount} onChange={(e) => setNewOffer({ ...newOffer, maxDiscount: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                        <Label className="text-xs font-medium text-slate-300">Terms & Conditions</Label>
+                        <Textarea value={newOffer.terms} onChange={(e) => setNewOffer({ ...newOffer, terms: e.target.value })} placeholder="Add terms and conditions (optional)" className="bg-[#0B1020]/50 border-white/10 text-white focus:border-orange-400 focus:ring-orange-400/20 min-h-[80px]" />
                       </div>
-                    </div>
-                  </div>
+                    </section>
 
-                  {/* Availability */}
-                  <div className="space-y-4 rounded-xl border border-white/5 bg-[#182238] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Availability</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-slate-300">Number of Coupons</Label>
-                        <Input type="number" value={newOffer.couponCount} onChange={(e) => setNewOffer({ ...newOffer, couponCount: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                    {/* Discount */}
+                    <section className="space-y-4 rounded-xl border border-white/5 bg-[#182238]/50 p-5 backdrop-blur-sm">
+                      <div className="flex items-center gap-2 mb-3">
+                        <div className="h-2.5 w-2.5 rounded-full bg-orange-400"></div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Discount</p>
                       </div>
-                      <div className="space-y-2">
-                        <Label className="text-slate-300">Valid for (days) after redemption</Label>
-                        <Input type="number" value={newOffer.validityDays} onChange={(e) => setNewOffer({ ...newOffer, validityDays: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-300">Discount Value</Label>
+                          <div className="relative">
+                            <Input type="number" value={newOffer.discountValue} onChange={(e) => setNewOffer({ ...newOffer, discountValue: Number(e.target.value) })} className="bg-[#0B1020]/50 border-white/10 rounded-lg pl-9 pr-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                            {newOffer.discountType === "PERCENTAGE" ? <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">%</span> : <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">₹</span>}
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-300">Max Discount (₹)</Label>
+                          <Input type="number" value={newOffer.maxDiscount} onChange={(e) => setNewOffer({ ...newOffer, maxDiscount: Number(e.target.value) })} placeholder="0" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                          <p className="text-[10px] text-slate-500">Set 0 for no cap</p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-300">Min Booking (₹)</Label>
+                          <Input type="number" value={newOffer.minBookingAmount} onChange={(e) => setNewOffer({ ...newOffer, minBookingAmount: Number(e.target.value) })} placeholder="0" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                          <p className="text-[10px] text-slate-500">Set 0 for no minimum</p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-slate-300">Min Booking Amount (₹)</Label>
-                      <Input type="number" value={newOffer.minBookingAmount} onChange={(e) => setNewOffer({ ...newOffer, minBookingAmount: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
-                    </div>
-                  </div>
+                    </section>
 
-                  {/* Image */}
-                  <div className="space-y-4 rounded-xl border border-white/5 bg-[#182238] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Offer Image</p>
-                    <div className="flex flex-col sm:flex-row gap-4 items-start">
-                      <div className="flex-1">
-                        <Input type="file" accept="image/*" onChange={handleImageUpload} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                    {/* Availability */}
+                    <section className="space-y-4 rounded-xl border border-white/5 bg-[#182238]/50 p-5 backdrop-blur-sm">
+                      <div className="flex items-center gap-2 mb-3">
+                        <div className="h-2.5 w-2.5 rounded-full bg-orange-400"></div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Availability</p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-300">Number of Coupons</Label>
+                          <Input type="number" value={newOffer.couponCount} onChange={(e) => setNewOffer({ ...newOffer, couponCount: Number(e.target.value) })} placeholder="100" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-slate-300">Valid For (days)</Label>
+                          <Input type="number" value={newOffer.validityDays} onChange={(e) => setNewOffer({ ...newOffer, validityDays: Number(e.target.value) })} placeholder="30" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                        </div>
+                      </div>
+                    </section>
+
+                    {/* Image */}
+                    <section className="space-y-4 rounded-xl border border-white/5 bg-[#182238]/50 p-5 backdrop-blur-sm">
+                      <div className="flex items-center gap-2 mb-3">
+                        <div className="h-2.5 w-2.5 rounded-full bg-orange-400"></div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Offer Image</p>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-3 items-center">
+                        <div className="w-full">
+                          <Input type="file" accept="image/*" onChange={handleImageUpload} className="bg-[#0B1020]/50 border-white/10 text-white focus:border-orange-400 focus:ring-orange-400/20 cursor-pointer" />
+                        </div>
+                        {newOffer.imageUrl && (
+                          <img src={newOffer.imageUrl} alt="preview" className="h-20 w-24 object-cover rounded-lg border border-white/10" />
+                        )}
+                      </div>
+                    </section>
+
+                    {/* Live Preview */}
+                    <section className="rounded-2xl border border-orange-400/20 bg-gradient-to-br from-[#1a2a1e] via-[#131C2E] to-[#1a1e2a] p-6 shadow-lg shadow-orange-400/10">
+                      <div className="flex items-center justify-between mb-4">
+                        <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-400">Live Preview</p>
+                        <span className="rounded-full bg-orange-400/10 px-2 py-0.5 text-[10px] font-bold text-orange-400">{newOffer.code}</span>
                       </div>
                       {newOffer.imageUrl && (
-                        <img src={newOffer.imageUrl} alt="preview" className="h-24 w-32 object-cover rounded-lg border border-white/10" />
+                        <img src={newOffer.imageUrl} alt="preview" className="mb-4 h-32 w-full object-cover rounded-xl border border-white/10" />
                       )}
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-lg font-bold text-white">{newOffer.title || "Offer title"}</h3>
+                          <p className="mt-1.5 text-xs text-slate-400 line-clamp-3">{newOffer.description || "Description"}</p>
+                          {newOffer.terms && <p className="mt-2.5 text-[10px] text-slate-500 line-clamp-2">Terms: {newOffer.terms}</p>}
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-5xl font-black text-orange-400 leading-none">
+                            {newOffer.discountType === "PERCENTAGE" ? `${newOffer.discountValue}%` : `₹${newOffer.discountValue}`}
+                          </p>
+                          <p className="text-[10px] font-bold text-slate-400 mt-1">OFF</p>
+                        </div>
+                      </div>
+                      <div className="mt-5 grid grid-cols-3 gap-3 text-[10px]">
+                        <div className="rounded-lg bg-white/5 p-2.5">
+                          <p className="text-slate-500 uppercase tracking-wider">Min booking</p>
+                          <p className="font-bold text-white">₹{newOffer.minBookingAmount}</p>
+                        </div>
+                        <div className="rounded-lg bg-white/5 p-2.5">
+                          <p className="text-slate-500 uppercase tracking-wider">Max discount</p>
+                          <p className="font-bold text-white">{newOffer.maxDiscount ? `₹${newOffer.maxDiscount}` : "No cap"}</p>
+                        </div>
+                        <div className="rounded-lg bg-white/5 p-2.5">
+                          <p className="text-slate-500 uppercase tracking-wider">Validity</p>
+                          <p className="font-bold text-white">{newOffer.validityDays} days</p>
+                        </div>
+                      </div>
+                    </section>
+
+                    <div className="flex justify-end gap-2 pt-4 border-t border-white/10">
+                      <Button variant="outline" className="border-white/10 text-white hover:bg-white/5 px-4" onClick={() => setCreateOpen(false)}>Cancel</Button>
+                      <Button
+                        className="bg-orange-400 font-bold text-black hover:bg-orange-300 px-6"
+                        disabled={createOffer.isPending || !newOffer.title || (newOffer.description || "").trim().split(/\s+/).filter(Boolean).length > 30}
+                        onClick={() =>
+                          createOffer.mutate({
+                            sponsorId: sponsor?.id,
+                            code: newOffer.code,
+                            title: newOffer.title,
+                            description: newOffer.description,
+                            discountType: newOffer.discountType as any,
+                            discountValue: newOffer.discountValue,
+                            minBookingAmount: newOffer.minBookingAmount,
+                            maxDiscount: newOffer.maxDiscount,
+                            validityDays: newOffer.validityDays,
+                            maxUses: newOffer.couponCount,
+                            imageUrl: newOffer.imageUrl || undefined,
+                          })
+                        }
+                      >
+                        {createOffer.isPending ? "Creating..." : "Create Offer"}
+                      </Button>
                     </div>
                   </div>
-
-                  <div className="rounded-2xl border border-orange-400/20 bg-gradient-to-br from-[#1a2a1e] via-[#131C2E] to-[#1a1e2a] p-5 shadow-lg">
-                    <div className="flex items-center justify-between mb-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-400">Live Preview</p>
-                      <span className="rounded-full bg-orange-400/10 px-2 py-0.5 text-[10px] font-bold text-orange-400">{newOffer.code || "CODE"}</span>
-                    </div>
-                    {newOffer.imageUrl && (
-                      <img src={newOffer.imageUrl} alt="preview" className="mb-3 h-32 w-full object-cover rounded-xl border border-white/10" />
-                    )}
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-lg font-black text-white">{newOffer.title || "Offer title"}</h3>
-                        <p className="mt-1 text-xs text-slate-400 line-clamp-3">{newOffer.description || "Description"}</p>
-                        {newOffer.terms && <p className="mt-2 text-[10px] text-slate-500 line-clamp-2">Terms: {newOffer.terms}</p>}
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-4xl font-black text-orange-400 leading-none">
-                          {newOffer.discountType === "PERCENTAGE" ? `${newOffer.discountValue}%` : `₹${newOffer.discountValue}`}
-                        </p>
-                        <p className="text-[10px] font-bold text-slate-400 mt-1">OFF</p>
-                      </div>
-                    </div>
-                    <div className="mt-4 grid grid-cols-2 gap-2 text-[10px]">
-                      <div className="rounded-lg bg-white/5 p-2">
-                        <p className="text-slate-500">Min booking</p>
-                        <p className="font-bold text-white">₹{newOffer.minBookingAmount || 0}</p>
-                      </div>
-                      <div className="rounded-lg bg-white/5 p-2">
-                        <p className="text-slate-500">Max discount</p>
-                        <p className="font-bold text-white">{newOffer.maxDiscount ? `₹${newOffer.maxDiscount}` : "No cap"}</p>
-                      </div>
-                      <div className="rounded-lg bg-white/5 p-2">
-                        <p className="text-slate-500">Validity</p>
-                        <p className="font-bold text-white">{newOffer.validityDays} days</p>
-                      </div>
-
-                    </div>
-                    {(newOffer as any).targetCity && <p className="mt-3 text-[10px] text-slate-500">Target city: {(newOffer as any).targetCity}</p>}
-                  </div>
-
-                  <div className="flex justify-end gap-2 pt-2">
-                    <Button variant="outline" className="border-white/10 text-white hover:bg-white/5" onClick={() => setCreateOpen(false)}>Cancel</Button>
-                    <Button
-                      className="bg-orange-400 font-bold text-black hover:bg-orange-300 px-6"
-                      disabled={createOffer.isPending || !newOffer.code || !newOffer.title || (newOffer.description || "").trim().split(/\s+/).filter(Boolean).length > 30}
-                      onClick={() =>
-                        createOffer.mutate({
-                          sponsorId: sponsor?.id,
-                          code: newOffer.code,
-                          title: newOffer.title,
-                          description: newOffer.description,
-                          discountType: newOffer.discountType as any,
-                          discountValue: newOffer.discountValue,
-                          minBookingAmount: newOffer.minBookingAmount,
-                          maxDiscount: newOffer.maxDiscount,
-                          validityDays: newOffer.validityDays,
-                          maxUses: newOffer.couponCount,
-                          imageUrl: newOffer.imageUrl || undefined,
-                        })
-                      }
-                    >
-                      {createOffer.isPending ? "Creating..." : "Create Offer"}
-                    </Button>
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
+                </DialogContent>
+              </Dialog>
           </div>
 
           <Card className="bg-[#131C2E] border-white/10">
