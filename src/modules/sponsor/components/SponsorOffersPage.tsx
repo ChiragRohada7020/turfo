@@ -32,7 +32,7 @@ export default function SponsorOffersPage() {
   const [offerSearch, setOfferSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all")
   const [newOffer, setNewOffer] = useState({
-    code: "",
+    code: generateOfferCode(),
     title: "",
     description: "",
     terms: "",
@@ -46,6 +46,13 @@ export default function SponsorOffersPage() {
     validityDays: 30,
     imageUrl: "",
   })
+
+  function generateOfferCode(): string {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    let code = "SK"
+    for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length))
+    return code
+  }
 
   const { data: sponsor } = trpc.sponsors.getByUser.useQuery()
   const { data: offers, isLoading, refetch } = trpc.offers.myOffers.useQuery()
@@ -146,10 +153,6 @@ export default function SponsorOffersPage() {
                   <div className="space-y-4 rounded-xl border border-white/5 bg-[#182238] p-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Basic Info</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-slate-300">Offer Code</Label>
-                        <Input value={newOffer.code} onChange={(e) => setNewOffer({ ...newOffer, code: e.target.value })} placeholder="e.g. SAVE20" className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
-                      </div>
                       <div className="space-y-2">
                         <Label className="text-slate-300">Title</Label>
                         <Input value={newOffer.title} onChange={(e) => setNewOffer({ ...newOffer, title: e.target.value })} placeholder="Offer title" className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
@@ -273,7 +276,7 @@ export default function SponsorOffersPage() {
                           discountType: newOffer.discountType as any,
                           discountValue: newOffer.discountValue,
                           minBookingAmount: newOffer.minBookingAmount,
-                          maxDiscount: newOffer.maxDiscount || undefined,
+                          maxDiscount: newOffer.maxDiscount,
                           validityDays: newOffer.validityDays,
                           maxUses: newOffer.couponCount,
                           imageUrl: newOffer.imageUrl || undefined,
