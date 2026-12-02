@@ -8,14 +8,11 @@ import {
   Home,
   CalendarDays,
   Ticket,
-  Users,
   ShieldCheck,
   Trophy,
   Building2,
   Gift,
   Wallet,
-  Bell,
-  Settings,
   MapPin,
   Menu,
   X,
@@ -103,15 +100,6 @@ export function Sidebar({ session, extra, mobileOpen, onMobileOpenChange }: Side
         {extra && <div className="px-3 py-2">{extra}</div>}
         {session && (
           <div className="border-t border-white/[0.08] p-4 pb-20 md:hidden">
-            <div className="flex items-center justify-between mb-3">
-              <Link href="/notifications" onClick={() => setSidebarOpen(false)} className="relative flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
-                <Bell className="h-4 w-4" /> Notifications
-                {/* unread badge could go here */}
-              </Link>
-              <Link href="/dashboard" onClick={() => setSidebarOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
-                <Users className="h-4 w-4" /> Profile
-              </Link>
-            </div>
             <button
               onClick={() => signOut({ callbackUrl: "/" })}
               className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
@@ -173,14 +161,6 @@ export function Sidebar({ session, extra, mobileOpen, onMobileOpenChange }: Side
         {extra && <div className="px-3 py-2">{extra}</div>}
         {session && (
           <div className="border-t border-white/[0.08] p-4 pb-20">
-            <div className="flex items-center justify-between mb-3">
-              <Link href="/notifications" onClick={() => setSidebarOpen(false)} className="relative flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
-                <Bell className="h-4 w-4" /> Notifications
-              </Link>
-              <Link href="/dashboard/settings" onClick={() => setSidebarOpen(false)} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
-                <Settings className="h-4 w-4" /> Profile
-              </Link>
-            </div>
             <button
               onClick={() => signOut({ callbackUrl: "/" })}
               className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
