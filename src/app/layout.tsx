@@ -3,6 +3,7 @@ import { Inter } from "next/font/google"
 import "./globals.css"
 import ActivityTracker from "@/components/ActivityTracker"
 import { MobileBottomNav } from "@/components/layout/Header"
+import { Footer } from "@/components/layout/Footer"
 import { Providers } from "./providers"
 import { Toaster } from "@/components/ui/toaster"
 
@@ -149,6 +150,7 @@ export default function RootLayout({
         <Providers>
         <main className="min-h-screen pb-16 md:pb-0">
             {children}
+            <Footer />
       </main>
       <MobileBottomNav />
       <ActivityTracker />

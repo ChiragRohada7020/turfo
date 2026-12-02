@@ -14,6 +14,8 @@ import {
   TrendingUp,
   QrCode,
   Phone,
+  Newspaper,
+  Sparkles,
 } from "lucide-react"
 
 export type NavItem = {
@@ -31,6 +33,11 @@ export const PLAYER_NAV: NavItem[] = [
   { name: "My Bookings", href: "/dashboard/bookings", icon: Ticket },
   { name: "Open Games", href: "/dashboard/open-games", icon: Users },
   { name: "Offers & Rewards", href: "/offers", icon: Gift },
+  { name: "My Preferences", href: "/dashboard/preferences", icon: Settings },
+  { name: "Referrals", href: "/dashboard/referrals", icon: Users },
+  { name: "Rewards", href: "/dashboard/rewards", icon: Trophy },
+  { name: "Tasks", href: "/dashboard/tasks", icon: ShieldCheck },
+  { name: "Blogs", href: "/blogs", icon: Newspaper },
   { name: "Notifications", href: "/notifications", icon: Bell },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
   { name: "Support", href: "/support", icon: ShieldCheck },
@@ -49,11 +56,11 @@ export const OWNER_NAV: NavItem[] = [
   { name: "Notifications", href: "/notifications", icon: Bell },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
   { name: "Support", href: "/support", icon: ShieldCheck },
-  { name: "Payouts", href: "/dashboard/payouts", icon: Wallet, locked: true },
-  { name: "Analytics", href: "/dashboard/analytics", icon: Trophy, locked: true },
-  { name: "Promotions", href: "/dashboard/promotions", icon: TrendingUp, locked: true },
-  { name: "Campaigns", href: "/dashboard/campaigns", icon: Gift, locked: true },
-  { name: "Offers & Rewards", href: "/offers", icon: Gift, locked: true },
+  { name: "Payouts", href: "/dashboard/payouts", icon: Wallet },
+  { name: "Analytics", href: "/dashboard/analytics", icon: Trophy },
+  { name: "Promotions", href: "/dashboard/promotions", icon: TrendingUp },
+  { name: "Campaigns", href: "/dashboard/campaigns", icon: Gift },
+  { name: "Offers & Rewards", href: "/offers", icon: Gift },
 ]
 
 export const SPONSOR_NAV: NavItem[] = [
@@ -71,6 +78,9 @@ export const ADMIN_NAV: NavItem[] = [
   { name: "Facilities", href: "/admin/facilities", icon: Building2 },
   { name: "Payouts", href: "/admin?tab=payouts", icon: Wallet },
   { name: "Pending Owners", href: "/admin/pending-owners", icon: ShieldCheck },
+  { name: "Offers", href: "/admin/offers", icon: Gift },
+  { name: "Promotions", href: "/admin/promotions", icon: TrendingUp },
+  { name: "Offer AI", href: "/admin/offer-ai", icon: Sparkles },
   { name: "WhatsApp OTP", href: "/admin/whatsapp", icon: Phone },
   { name: "Website QR", href: "/admin/website-qr", icon: QrCode },
   { name: "Settings", href: "/admin?tab=settings", icon: Settings },

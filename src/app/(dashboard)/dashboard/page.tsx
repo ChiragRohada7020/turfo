@@ -31,10 +31,7 @@ import {
   Users,
   QrCode,
   Wallet,
-  Lock,
-  X,
 } from "lucide-react"
-import { PLAYER_NAV, OWNER_NAV, SPONSOR_NAV, ADMIN_NAV } from "@/modules/shared/constants/navigation"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -53,6 +50,7 @@ import { cn } from "@/lib/utils"
 import { formatDate, formatTime } from "@/lib/utils"
 import { trpc } from "@/lib/trpc"
 import { QRCodeModal } from "@/components/booking/QRCodeModal"
+import { Sidebar } from "@/components/layout/Sidebar"
 import { BookingStatus } from "@prisma/client"
 
 function formatINR(value: number) {
@@ -76,17 +74,6 @@ export default function DashboardPage() {
   const { data: myFacilities } = trpc.facilities.myFacilities.useQuery(undefined, { keepPreviousData: true })
   const { data: profile } = trpc.auth.getProfile.useQuery()
   const { data: unreadNotifications } = trpc.notifications.list.useQuery({ isRead: false, limit: 1 })
-
-  const active = (href: string) =>
-    pathname === href ||
-    (href !== "/dashboard" &&
-      pathname.startsWith(href + "/") &&
-      !navItems.some(
-        (item) =>
-          item.href !== href &&
-          item.href.length > href.length &&
-          (pathname === item.href || pathname.startsWith(item.href + "/"))
-      ))
 
   if (status === "loading") return <DashboardSkeleton />
 
@@ -114,8 +101,6 @@ export default function DashboardPage() {
   const isSponsor = role === "SPONSOR"
   const isAdmin = role === "ADMIN"
 
-  const navItems = isAdmin ? ADMIN_NAV : isSponsor ? SPONSOR_NAV : isOwner ? OWNER_NAV : PLAYER_NAV
-
   if (isSponsor) {
     return <SponsorDashboardPage />
   }
@@ -127,30 +112,43 @@ export default function DashboardPage() {
       )}
 
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[262px] flex-col overflow-hidden border-r border-white/[0.08] bg-[#0F172A] md:flex">
-        <Brand />
-        <Sidebar items={navItems} active={active} />
-        {!isOwner && <InviteFriends />}
-        <div className="border-t border-white/[0.08] p-4">
-          <button onClick={() => signOut({ callbackUrl: "/" })} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white">
-            <LogOut className="h-4 w-4" /> Sign Out
-          </button>
-        </div>
+        <Sidebar
+          session={session}
+          extra={
+            <>
+              {!isOwner && <InviteFriends />}
+              <div className="border-t border-white/[0.08] p-4 pb-20">
+                <button
+                  onClick={() => signOut({ callbackUrl: "/" })}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+                >
+                  <LogOut className="h-4 w-4" /> Sign Out
+                </button>
+              </div>
+            </>
+          }
+        />
       </aside>
 
       <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col overflow-hidden border-r border-white/10 bg-[#0F172A] transition-transform md:hidden", sidebarOpen ? "translate-x-0" : "-translate-x-full")}>
-        <div className="flex items-center justify-between">
-          <Brand />
-          <button onClick={() => setSidebarOpen(false)} aria-label="Close menu" className="mr-3 rounded-lg p-2 text-slate-400 hover:bg-white/5">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <Sidebar items={navItems} active={active} onNavigate={() => setSidebarOpen(false)} />
-        {!isOwner && <InviteFriends />}
-        <div className="border-t border-white/[0.08] p-4">
-          <button onClick={() => signOut({ callbackUrl: "/" })} className="flex w-full items-center gap-3 px-3 py-2 text-sm text-slate-400">
-            <LogOut className="h-4 w-4" /> Sign Out
-          </button>
-        </div>
+        <Sidebar
+          session={session}
+          mobileOpen={sidebarOpen}
+          onMobileOpenChange={setSidebarOpen}
+          extra={
+            <>
+              {!isOwner && <InviteFriends />}
+              <div className="border-t border-white/[0.08] p-4">
+                <button
+                  onClick={() => signOut({ callbackUrl: "/" })}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-400"
+                >
+                  <LogOut className="h-4 w-4" /> Sign Out
+                </button>
+              </div>
+            </>
+          }
+        />
       </aside>
 
       <div className="min-h-screen md:pl-[262px]">
@@ -657,44 +655,6 @@ function OwnerDashboard({ session, myFacilities }: any) {
        </Card>
      </>
    )
-}
-
-function Brand() {
-  return (
-    <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/[0.08] px-5">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-orange-400 text-orange-400"><Activity className="h-6 w-6" /></div>
-      <div>
-        <Link href="/dashboard" className="text-[22px] font-black tracking-tight">Strikora</Link>
-        <p className="text-[10px] tracking-wide text-slate-500">Book · Play · Compete</p>
-      </div>
-    </div>
-  )
-}
-
-function Sidebar({ items, active, onNavigate }: { items: any[]; active: (href: string) => boolean; onNavigate?: () => void }) {
-  const { data: unlockData } = trpc.tasks.isUnlocked.useQuery()
-  const unlocked = !!unlockData?.unlocked
-  return (
-    <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-6">
-      {items.map((item: any) => {
-        const isLocked = item.locked && (item.name === "Teams" || !unlocked)
-        return isLocked ? (
-          <Link key={item.name} href={item.href} onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-medium text-slate-500 opacity-60 transition hover:opacity-80">
-            <item.icon className="h-[18px] w-[18px]" />{item.name}
-            <Lock className="ml-auto h-3.5 w-3.5" />
-          </Link>
-        ) : (
-        <Link key={item.name} href={item.href} onClick={onNavigate} className={cn(
-          "flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-medium transition",
-          active(item.href) ? "bg-gradient-to-r from-orange-500 to-orange-400 text-white shadow-lg shadow-orange-950/30" : "text-slate-300 hover:bg-white/[0.06] hover:text-white",
-        )}>
-          <item.icon className="h-[18px] w-[18px]" />{item.name}
-          {item.badge && <span className="ml-auto text-[10px] font-bold text-slate-400">{item.badge}</span>}
-        </Link>
-        )
-      })}
-    </nav>
-  )
 }
 
 function InviteFriends() {

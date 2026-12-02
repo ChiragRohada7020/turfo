@@ -35,12 +35,19 @@ import {
   PlusCircle,
   Loader2,
   User,
+  MessageCircle,
+  Edit,
 } from "lucide-react"
 import { formatDate, cn, formatCurrency } from "@/lib/utils"
 import { trpc } from "@/lib/trpc"
 import { BookingModal } from "@/components/facility/BookingModal"
 import { FacilitySkeleton } from "@/components/facility/FacilitySkeleton"
 import { Sidebar } from "@/components/layout/Sidebar"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog"
+import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 const AMENITY_ICONS: Record<string, any> = {
   parking: Building2,
@@ -66,9 +73,16 @@ function FacilityDetailInner() {
   const [selectedSlot, setSelectedSlot] = useState<{ start: string; end: string; price: number } | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [showBookingModal, setShowBookingModal] = useState(false)
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false)
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewComment, setReviewComment] = useState("")
+  const [reviewBookingId, setReviewBookingId] = useState<string | null>(null)
 
   const { data: facility, isLoading: facilityLoading } = trpc.facilities.get.useQuery({ id: facilityId }, { refetchOnMount: "always" })
   const { data: relatedData } = trpc.facilities.list.useQuery({ city: facility?.city, limit: 5 }, { enabled: !!facility?.city })
+  const { data: facilityReviews } = trpc.reviews.getByFacility.useQuery({ facilityId, page: 1, limit: 10 }, { enabled: !!facilityId })
+  const { data: myBookings } = trpc.bookings.myBookings.useQuery({ status: "COMPLETED", page: 1, limit: 50 })
+  const eligibleBookings = (myBookings?.bookings || []).filter((b: any) => b.facility?.id === facilityId && !b.review)
   const isOwner = !!session?.user?.id && facility?.ownerId === session.user.id
   const courtForQuery = selectedCourtId || ""
 const { data: availability, isLoading: availabilityLoading, refetch: refetchAvailability } = trpc.courts.availability.useQuery(
@@ -94,6 +108,21 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
     document.addEventListener("visibilitychange", handleVisibilityChange)
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange)
   }, [refetchAvailability])
+
+  const utils = trpc.useUtils()
+  const createReview = trpc.reviews.create.useMutation({
+    onSuccess: () => {
+      setReviewDialogOpen(false)
+      setReviewRating(5)
+      setReviewComment("")
+      setReviewBookingId(null)
+      utils.reviews.getByFacility.invalidate({ facilityId })
+      utils.bookings.myBookings.invalidate()
+    },
+    onError: (e) => {
+      console.error("Review failed:", e)
+    },
+  })
 
   const courts = useMemo(
     () => facility?.courts || [],
@@ -786,6 +815,67 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
         </div>
       </div>
 
+      {/* Reviews Section */}
+      <div className="md:pl-[262px] px-4 pb-12">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-lg font-bold text-white mb-1">Reviews ({facilityReviews?.total || 0})</h2>
+            {facilityReviews?.total && (
+              <p className="text-sm text-slate-400">
+                {facility.avgRating?.toFixed(1) || 0} ⭐ ({facility.reviewCount || 0} reviews)
+              </p>
+            )}
+          </div>
+          {session && eligibleBookings.length > 0 && !facilityReviews?.reviews?.some((r: any) => r.userId === session.user.id) && (
+            <Button
+              size="sm"
+              className="bg-orange-400 font-bold text-black hover:bg-orange-300"
+              onClick={() => setReviewDialogOpen(true)}
+            >
+              <Edit className="mr-1.5 h-4 w-4" /> Write a Review
+            </Button>
+          )}
+          {session && eligibleBookings.length === 0 && !facilityReviews?.reviews.some((r: any) => r.userId === session.user.id) && (
+            <Button size="sm" variant="outline" className="border-white/10 text-white disabled:opacity-50" disabled>
+              Complete a booking to review
+            </Button>
+          )}
+        </div>
+
+        {(facilityReviews?.reviews || []).length > 0 ? (
+          <div className="space-y-4">
+            {(facilityReviews?.reviews as any[]).map((review) => (
+              <div key={review.id} className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#182238]">
+                    <User className="h-4 w-4 text-slate-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">{review.user?.name || "Anonymous"}</p>
+                    <div className="flex items-center gap-1 text-yellow-400 text-xs">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star key={star} className={`h-3 w-3 ${star <= review.rating ? "fill" : ""}`} />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-500">{new Date(review.createdAt).toLocaleDateString("en-IN")}</p>
+                </div>
+                {review.comment && (
+                  <p className="text-sm text-slate-300 leading-relaxed">{review.comment}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : eligibleBookings.length === 0 && session ? (
+          <div className="text-center py-8 text-slate-400 text-sm">
+            No reviews yet. Be the first to share your experience after booking!
+          </div>
+        ) : (
+          <div className="text-center py-8 text-slate-400 text-sm">
+            No reviews yet.
+          </div>
+        )}
+      </div>
 
       {showBookingModal && selectedCourt && selectedSlot && (
         <BookingModal
@@ -796,6 +886,80 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
           onClose={() => setShowBookingModal(false)}
         />
       )}
+
+      {/* Review Dialog */}
+      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
+        <DialogTrigger asChild>
+          <button className="hidden" onClick={() => setReviewDialogOpen(true)} />
+        </DialogTrigger>
+        <DialogContent className="max-w-md bg-[#131C2E] border border-white/10 rounded-2xl shadow-2xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-white">Write a Review</DialogTitle>
+            <DialogDescription className="text-slate-400 text-sm">
+              Share your experience at {facility?.name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="pt-4 space-y-4">
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-slate-300">Rating</Label>
+              <div className="flex items-center gap-1">
+                {[5, 4, 3, 2, 1].map((star) => (
+                  <button
+                    key={star}
+                    onClick={() => setReviewRating(star)}
+                    className={`p-1 hover:text-yellow-400 transition-colors text-yellow-400 ${reviewRating >= star ? "fill-yellow-400" : "text-slate-600"}`}
+                  >
+                    <Star className="h-5 w-5" />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-slate-300">Comment (optional)</Label>
+              <Textarea
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder="Tell others about your experience..."
+                className="bg-[#0B1020]/50 border-white/10 text-white focus:border-orange-400 focus:ring-orange-400/20 min-h-[80px] rounded-lg"
+                rows={3}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-slate-300">Booking</Label>
+              <Select
+                value={reviewBookingId || ""}
+                onValueChange={(value) => setReviewBookingId(value || null)}
+              >
+                <SelectTrigger className="w-full bg-[#0B1020]/50 border-white/10 rounded-lg py-2.5 text-white focus:border-orange-400">
+                  <SelectValue placeholder="Select a completed booking" />
+                </SelectTrigger>
+                <SelectContent>
+                  {eligibleBookings.map((b: any) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.court?.name || "Court"} · {new Date(b.startTime).toLocaleDateString("en-IN")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-4 border-t border-white/10">
+            <Button variant="outline" className="border-white/10 text-white hover:bg-white/5 px-4" onClick={() => setReviewDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              className="bg-orange-400 font-bold text-black hover:bg-orange-300 px-6"
+              disabled={createReview.isPending || !reviewBookingId}
+              onClick={() => {
+                if (!reviewBookingId) return
+                createReview.mutate({ bookingId: reviewBookingId, rating: reviewRating, comment: reviewComment || undefined })
+              }}
+            >
+              {createReview.isPending ? "Submitting..." : "Submit Review"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
