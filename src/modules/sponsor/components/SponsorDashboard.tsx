@@ -52,7 +52,6 @@ export default function SponsorDashboardPage() {
   const [offerSearch, setOfferSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all")
   const [newOffer, setNewOffer] = useState({
-    code: "",
     title: "",
     description: "",
     discountType: "PERCENTAGE",
@@ -66,6 +65,16 @@ export default function SponsorDashboardPage() {
     imageUrl: "",
     terms: "",
   })
+
+  function generateOfferCode(): string {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    let code = "SK"
+    for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length))
+    return code
+  }
+
+  // Initialize with auto-generated code (not editable)
+  const [offerCode] = useState<string>(() => generateOfferCode())
 
   const { data: sponsor } = trpc.sponsors.getByUser.useQuery(undefined, { enabled: !!session?.user?.id })
   const { data: offers, isLoading, refetch } = trpc.offers.myOffers.useQuery()
@@ -216,11 +225,13 @@ export default function SponsorDashboardPage() {
                 <div className="space-y-6 py-2">
                   <div className="space-y-4 rounded-xl border border-white/5 bg-[#182238] p-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Basic Info</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-slate-300">Offer Code</Label>
-                        <Input value={newOffer.code} onChange={(e) => setNewOffer({ ...newOffer, code: e.target.value })} placeholder="e.g. SAVE20" className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                    <div>
+                      <p className="text-xs font-semibold text-slate-400 mb-2">Offer Code (auto-generated)</p>
+                      <div className="inline-flex items-center gap-2 rounded-lg bg-[#0B1020]/50 border border-white/10 px-3 py-2">
+                        <span className="font-mono text-sm font-bold text-orange-300">{offerCode}</span>
                       </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-slate-300">Title</Label>
                         <Input value={newOffer.title} onChange={(e) => setNewOffer({ ...newOffer, title: e.target.value })} placeholder="Offer title" className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
@@ -291,7 +302,7 @@ export default function SponsorDashboardPage() {
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Live Preview</p>
                     <div className="flex items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="font-mono text-lg font-bold text-orange-300">{newOffer.code || "CODE"}</p>
+                        <p className="font-mono text-lg font-bold text-orange-300">{offerCode}</p>
                         <p className="text-sm font-semibold text-white truncate">{newOffer.title || "Offer title"}</p>
                         <p className="text-xs text-slate-400 mt-1 line-clamp-2">{newOffer.description || "Description"}</p>
                       </div>
@@ -312,22 +323,22 @@ export default function SponsorDashboardPage() {
                     <Button variant="outline" className="border-white/10 text-white hover:bg-white/5" onClick={() => setCreateOpen(false)}>Cancel</Button>
                     <Button
                       className="bg-orange-400 font-bold text-black hover:bg-orange-300 px-6"
-                      disabled={createOffer.isPending || !newOffer.code || !newOffer.title || (newOffer.description || "").trim().split(/\s+/).filter(Boolean).length > 30}
-                      onClick={() =>
-                        createOffer.mutate({
-                          sponsorId: sponsor?.id,
-                          code: newOffer.code,
-                          title: newOffer.title,
-                          description: newOffer.description,
-                          discountType: newOffer.discountType as any,
-                          discountValue: newOffer.discountValue,
-                          minBookingAmount: newOffer.minBookingAmount,
-                          maxDiscount: newOffer.maxDiscount || undefined,
-                          validityDays: newOffer.validityDays,
-                          maxUses: newOffer.couponCount,
-                          imageUrl: newOffer.imageUrl || undefined,
-                        })
-                      }
+                      disabled={createOffer.isPending || !newOffer.title || (newOffer.description || "").trim().split(/\s+/).filter(Boolean).length > 30}
+                        onClick={() =>
+                          createOffer.mutate({
+                            sponsorId: sponsor?.id,
+                            code: offerCode,
+                            title: newOffer.title,
+                            description: newOffer.description,
+                            discountType: newOffer.discountType as any,
+                            discountValue: newOffer.discountValue,
+                            minBookingAmount: newOffer.minBookingAmount,
+                            maxDiscount: newOffer.maxDiscount,
+                            validityDays: newOffer.validityDays,
+                            maxUses: newOffer.couponCount,
+                            imageUrl: newOffer.imageUrl || undefined,
+                          })
+                        }
                     >
                       {createOffer.isPending ? "Creating..." : "Create Offer"}
                     </Button>
