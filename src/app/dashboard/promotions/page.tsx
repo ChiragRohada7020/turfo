@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { trpc } from "@/lib/trpc"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { OWNER_NAV } from "@/modules/shared/constants/navigation"
+import { parseNumeric } from "@/lib/utils"
 
 export default function PromotionsPage() {
   const { data: session, status } = useSession()
@@ -59,27 +60,27 @@ export default function PromotionsPage() {
             </div>
             <div>
               <Label>Max Discount %</Label>
-              <Input type="number" value={form.maxDiscountPct} onChange={(e) => setForm({ ...form, maxDiscountPct: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
+              <Input type="number" value={form.maxDiscountPct} onChange={(e) => setForm({ ...form, maxDiscountPct: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
             </div>
             <div>
               <Label>Max Flat Discount</Label>
-              <Input type="number" value={form.maxFlatDiscount} onChange={(e) => setForm({ ...form, maxFlatDiscount: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
+              <Input type="number" value={form.maxFlatDiscount} onChange={(e) => setForm({ ...form, maxFlatDiscount: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
             </div>
             <div>
               <Label>Min Booking Price</Label>
-              <Input type="number" value={form.minBookingPrice} onChange={(e) => setForm({ ...form, minBookingPrice: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
+              <Input type="number" value={form.minBookingPrice} onChange={(e) => setForm({ ...form, minBookingPrice: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
             </div>
             <div>
               <Label>Allowed Start Hour</Label>
-              <Input type="number" value={form.allowedStartHour} onChange={(e) => setForm({ ...form, allowedStartHour: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
+              <Input type="number" value={form.allowedStartHour} onChange={(e) => setForm({ ...form, allowedStartHour: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
             </div>
             <div>
               <Label>Allowed End Hour</Label>
-              <Input type="number" value={form.allowedEndHour} onChange={(e) => setForm({ ...form, allowedEndHour: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
+              <Input type="number" value={form.allowedEndHour} onChange={(e) => setForm({ ...form, allowedEndHour: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
             </div>
             <div>
               <Label>Monthly Budget</Label>
-              <Input type="number" value={form.monthlyBudget} onChange={(e) => setForm({ ...form, monthlyBudget: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
+              <Input type="number" value={form.monthlyBudget} onChange={(e) => setForm({ ...form, monthlyBudget: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" />
             </div>
             <div className="flex items-center justify-between">
               <Label>Auto Approve</Label>

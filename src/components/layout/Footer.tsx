@@ -1,8 +1,41 @@
 "use client"
 
 import Link from "next/link"
+import { useSession } from "next-auth/react"
+
+const ACCOUNT_LINKS: Record<string, { label: string; href: string }[]> = {
+  PLAYER: [
+    { label: "Dashboard", href: "/dashboard" },
+    { label: "My Bookings", href: "/dashboard/bookings" },
+    { label: "Offers & Rewards", href: "/offers" },
+    { label: "Support", href: "/support" },
+  ],
+  OWNER: [
+    { label: "Dashboard", href: "/dashboard" },
+    { label: "My Facilities", href: "/dashboard/facilities" },
+    { label: "Bookings", href: "/dashboard/bookings" },
+    { label: "Payouts", href: "/dashboard/payouts" },
+    { label: "Analytics", href: "/dashboard/analytics" },
+    { label: "Promotions", href: "/dashboard/promotions" },
+  ],
+  SPONSOR: [
+    { label: "Dashboard", href: "/dashboard" },
+    { label: "My Offers", href: "/dashboard/sponsor/offers" },
+    { label: "Verify Coupon", href: "/dashboard/verify-offer?scan=1" },
+  ],
+  ADMIN: [
+    { label: "Dashboard", href: "/admin" },
+    { label: "Users", href: "/admin/users" },
+    { label: "Offers", href: "/admin/offers" },
+    { label: "Support", href: "/support" },
+  ],
+}
 
 export function Footer() {
+  const { data: session } = useSession()
+  const role = session?.user?.role as string | undefined
+  const accountLinks = role && ACCOUNT_LINKS[role] ? ACCOUNT_LINKS[role] : ACCOUNT_LINKS.PLAYER
+
   return (
     <footer className="border-t border-white/10 bg-[#080f15] mt-auto">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
@@ -27,9 +60,9 @@ export function Footer() {
           <div>
             <h3 className="text-sm font-bold text-white mb-4 uppercase tracking-wider">Account</h3>
             <ul className="space-y-2 text-sm text-slate-400">
-              <li><Link href="/dashboard" className="hover:text-white transition-colors">Dashboard</Link></li>
-              <li><Link href="/dashboard/bookings" className="hover:text-white transition-colors">My Bookings</Link></li>
-              <li><Link href="/offers" className="hover:text-white transition-colors">Offers</Link></li>
+              {accountLinks.map((l) => (
+                <li key={l.href}><Link href={l.href} className="hover:text-white transition-colors">{l.label}</Link></li>
+              ))}
             </ul>
           </div>
           <div>

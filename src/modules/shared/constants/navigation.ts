@@ -55,7 +55,6 @@ export const OWNER_NAV: NavItem[] = [
   { name: "Analytics", href: "/dashboard/analytics", icon: Trophy, locked: true },
   { name: "Promotions", href: "/dashboard/promotions", icon: TrendingUp, locked: true },
   { name: "Campaigns", href: "/dashboard/campaigns", icon: Gift, locked: true },
-  { name: "Offers & Rewards", href: "/offers", icon: Gift },
 ]
 
 export const SPONSOR_NAV: NavItem[] = [

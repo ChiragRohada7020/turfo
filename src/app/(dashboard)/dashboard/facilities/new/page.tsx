@@ -17,6 +17,7 @@ import { ArrowLeft, Building2, MapPin, Plus, X, DollarSign, Clock } from "lucide
 import { toast } from "@/hooks/use-toast"
 import { trpc } from "@/lib/trpc"
 import { SportType } from "@prisma/client"
+import { FACILITY_STATES } from "@/lib/facilityStates"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { TopNavbar } from "@/modules/shared/components/layout/TopNavbar"
 
@@ -24,7 +25,6 @@ const facilitySchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
   description: z.string().optional(),
   facilityType: z.string().default("OUTDOOR"),
-  contactPhone: z.string().optional(),
   whatsappNumber: z.string().optional(),
   address: z.string().min(3, "Address is required"),
   city: z.string().min(2, "City is required"),
@@ -278,14 +278,6 @@ export default function AddFacilityPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-slate-300">Contact Phone</Label>
-                  <Input
-                    placeholder="+91 98765 43210"
-                    className="h-10 rounded-xl border border-white/10 bg-[#182238] text-white placeholder:text-slate-500 focus:border-orange-400/50"
-                    {...register("contactPhone")}
-                  />
-                </div>
-                <div className="space-y-2">
                   <Label className="text-slate-300">WhatsApp Number</Label>
                   <Input
                     placeholder="+91 98765 43210"
@@ -318,14 +310,12 @@ export default function AddFacilityPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="state" className="text-slate-300">State *</Label>
-                <Select onValueChange={(v) => { setSelectedState(v); setValue("state", v); setValue("city", "") }}>
+                <Select value={selectedState} onValueChange={(v) => { setSelectedState(v); setValue("state", v); setValue("city", "") }}>
                   <SelectTrigger className="h-10 rounded-xl border border-white/10 bg-[#182238] text-white focus:border-orange-400/50">
                     <SelectValue placeholder="Select state" />
                   </SelectTrigger>
                   <SelectContent>
-                    {[
-                      "Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Andaman and Nicobar Islands","Chandigarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Jammu and Kashmir","Ladakh","Lakshadweep","Puducherry",
-                    ].map((s) => (
+                    {FACILITY_STATES.map((s) => (
                       <SelectItem key={s} value={s}>{s}</SelectItem>
                     ))}
                   </SelectContent>
@@ -370,10 +360,17 @@ export default function AddFacilityPage() {
                       const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&addressdetails=1`, { headers: { "Accept-Language": "en" } })
                       const data = await res.json()
                       const a = data?.address || {}
-                      setValue("address", [a.house_number, a.road, a.neighbourhood, a.suburb, a.city_district].filter(Boolean).join(", ") || data?.display_name || "")
+                      const displayName = typeof data?.display_name === "string" ? data.display_name : ""
+                      setValue("address", displayName || [a.house_number, a.road, a.neighbourhood, a.suburb, a.city_district].filter(Boolean).join(", "))
                       const city = (a.city || a.town || a.village || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
                       if (city) setValue("city", city)
-                      if (a.state) { setSelectedState(a.state); setValue("state", a.state) }
+                      let state: string | undefined
+                      if (a.state && FACILITY_STATES.includes(a.state)) state = a.state
+                      else if (displayName) {
+                        const lower = displayName.toLowerCase()
+                        state = FACILITY_STATES.find((s) => lower.includes(s.toLowerCase()))
+                      }
+                      if (state) { setSelectedState(state); setValue("state", state) }
                       if (a.postcode) setValue("postalCode", a.postcode)
                       toast({ title: "Location captured", description: "Address auto-filled from your location" })
                     } catch {

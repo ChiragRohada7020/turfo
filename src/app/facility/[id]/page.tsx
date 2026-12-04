@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs"
-import { Share } from "lucide-react"
 import {
   MapPin,
   Clock,
@@ -17,7 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
-  Share2,
   Calendar,
   X,
   Check,
@@ -36,18 +34,13 @@ import {
   Loader2,
   User,
   MessageCircle,
-  Edit,
+  Snowflake,
 } from "lucide-react"
 import { formatDate, cn, formatCurrency } from "@/lib/utils"
 import { trpc } from "@/lib/trpc"
 import { BookingModal } from "@/components/facility/BookingModal"
 import { FacilitySkeleton } from "@/components/facility/FacilitySkeleton"
 import { Sidebar } from "@/components/layout/Sidebar"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 const AMENITY_ICONS: Record<string, any> = {
   parking: Building2,
@@ -58,6 +51,14 @@ const AMENITY_ICONS: Record<string, any> = {
   cafeteria: Coffee,
   first_aid: PlusCircle,
   shower: Droplets,
+  restroom: Droplets,
+  ac: Snowflake,
+  air_conditioning: Snowflake,
+  locker: Building2,
+  seating: Users,
+  scoreboard: Trophy,
+  floodlights: Sun,
+  water_cooler: Droplets,
 }
 function FacilityDetailInner() {
   const params = useParams()
@@ -73,16 +74,8 @@ function FacilityDetailInner() {
   const [selectedSlot, setSelectedSlot] = useState<{ start: string; end: string; price: number } | null>(null)
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [showBookingModal, setShowBookingModal] = useState(false)
-  const [reviewDialogOpen, setReviewDialogOpen] = useState(false)
-  const [reviewRating, setReviewRating] = useState(5)
-  const [reviewComment, setReviewComment] = useState("")
-  const [reviewBookingId, setReviewBookingId] = useState<string | null>(null)
 
   const { data: facility, isLoading: facilityLoading } = trpc.facilities.get.useQuery({ id: facilityId }, { refetchOnMount: "always" })
-  const { data: relatedData } = trpc.facilities.list.useQuery({ city: facility?.city, limit: 5 }, { enabled: !!facility?.city })
-  const { data: facilityReviews } = trpc.reviews.getByFacility.useQuery({ facilityId, page: 1, limit: 10 }, { enabled: !!facilityId })
-  const { data: myBookings } = trpc.bookings.myBookings.useQuery({ status: "COMPLETED", page: 1, limit: 50 })
-  const eligibleBookings = (myBookings?.bookings || []).filter((b: any) => b.facility?.id === facilityId && !b.review)
   const isOwner = !!session?.user?.id && facility?.ownerId === session.user.id
   const courtForQuery = selectedCourtId || ""
 const { data: availability, isLoading: availabilityLoading, refetch: refetchAvailability } = trpc.courts.availability.useQuery(
@@ -109,21 +102,6 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange)
   }, [refetchAvailability])
 
-  const utils = trpc.useUtils()
-  const createReview = trpc.reviews.create.useMutation({
-    onSuccess: () => {
-      setReviewDialogOpen(false)
-      setReviewRating(5)
-      setReviewComment("")
-      setReviewBookingId(null)
-      utils.reviews.getByFacility.invalidate({ facilityId })
-      utils.bookings.myBookings.invalidate()
-    },
-    onError: (e) => {
-      console.error("Review failed:", e)
-    },
-  })
-
   const courts = useMemo(
     () => facility?.courts || [],
     [facility]
@@ -131,6 +109,15 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
   const images = facility?.images || []
 
   const selectedCourt = courts.find((c: any) => c.id === selectedCourtId) || courts[0]
+
+  // Format time to 12-hour format (e.g., "1 AM", "2 PM")
+  const formatTime12h = (timeStr: string) => {
+    const [h, m] = timeStr.split(":").map(Number)
+    const period = h >= 12 ? "PM" : "AM"
+    const hour12 = h % 12 || 12
+    return `${hour12}${m ? ":" + m.toString().padStart(2, "0") : ""} ${period}`
+  }
+
   // Calculate price based on selected time (dynamic pricing)
   const getPriceForTime = (timeStr: string) => {
     const rules = selectedCourt?.pricingRules?.length > 0
@@ -373,33 +360,6 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                   <span className="flex items-center gap-1 text-sm text-slate-400"><Star className="w-4 h-4 fill-yellow-400 text-yellow-400" /><span className="font-medium">{avgRating.toFixed(1)}</span> ({reviewCount} reviews)</span>
                 </div>
                 <div className="flex gap-2 mt-3">
-                  <a
-                    href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://strikora.in/facility/${facility.id}`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center w-9 h-9 rounded-xl border border-white/10 bg-[#080f15] hover:bg-white/5 hover:text-white transition-colors"
-                    aria-label="Share on Facebook"
-                  >
-                    <Share className="h-4 w-4" />
-                  </a>
-                  <a
-                    href={`https://x.com/intent/tweet?text=${encodeURIComponent(`Check out ${facility.name} in ${facility.city} - Book on Strikora`)}&url=${encodeURIComponent(`https://strikora.in/facility/${facility.id}`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center w-9 h-9 rounded-xl border border-white/10 bg-[#080f15] hover:bg-white/5 hover:text-white transition-colors"
-                    aria-label="Share on X"
-                  >
-                    <Share className="h-4 w-4" />
-                  </a>
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(`Check out ${facility.name} in ${facility.city} - Book on Strikora: https://strikora.in/facility/${facility.id}`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center w-9 h-9 rounded-xl border border-white/10 bg-[#080f15] hover:bg-white/5 hover:text-white transition-colors"
-                    aria-label="Share on WhatsApp"
-                  >
-                    <Share className="h-4 w-4" />
-                  </a>
                 </div>
                </>
              )}
@@ -453,65 +413,6 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                  </div>
                )}
 
-
-              {!bookMode && (
-                <>
-               {/* FAQ */}
-               <div className="mt-8">
-                 <h2 className="text-sm font-bold text-white mb-3">Frequently Asked Questions</h2>
-                 <div className="grid gap-3">
-                   {[
-                     {
-                       q: `What sports can I play at ${facility.name}?`,
-                       a: `You can play ${facility.sportTypes?.map((s: string) => s.replace(/_/g, " ")).join(", ") || "multiple sports"} at ${facility.name} in ${facility.city}.`,
-                     },
-                     {
-                       q: `Where is ${facility.name} located?`,
-                       a: `${facility.name} is located at ${facility.address}, ${facility.city}, ${facility.state}.`,
-                     },
-                     {
-                       q: `What are the opening hours of ${facility.name}?`,
-                       a: `${facility.name} is open from ${facility.openTime || "06:00"} to ${facility.closeTime || "22:00"}.`,
-                     },
-                     {
-                       q: `How do I book a turf at ${facility.name}?`,
-                       a: `Select your sport, pick a date and time slot on Strikora, then pay online to get instant booking confirmation with a QR code.`,
-                     },
-                     {
-                       q: `Does ${facility.name} have parking?`,
-                       a: (facility.amenities || []).includes("parking") ? "Yes, parking is available at this facility." : "Parking is not listed as an amenity for this facility.",
-                     },
-                     {
-                       q: `Can I cancel my booking at ${facility.name}?`,
-                       a: "Yes, you can cancel or reschedule your booking through Strikora. Check the cancellation policy at the time of booking.",
-                     },
-                   ].map((faq, idx) => (
-                     <div key={idx} className="rounded-lg border border-white/10 bg-[#080f15] p-4">
-                       <h3 className="text-sm font-medium text-white mb-1">{faq.q}</h3>
-                       <p className="text-sm text-slate-400">{faq.a}</p>
-                     </div>
-                   ))}
-                 </div>
-               </div>
-               </>
-              )}
-
-              {/* Amenities */}
-              <div>
-                <h2 className="text-sm font-bold text-white mb-3">Amenities</h2>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {(facility.amenities || []).map((amenity: string) => {
-                    const Icon = AMENITY_ICONS[amenity] || MapPin
-                    return (
-                      <div key={amenity} className="flex items-center gap-2 p-3 rounded-lg border border-white/10 bg-[#080f15]">
-                        <Icon className="h-5 w-5 text-lime-400" />
-                        <span className="text-xs text-slate-300 capitalize">{amenity.replace(/_/g, " ")}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-               </div>
-
                 {/* Courts grid */}
               <div>
                 <h2 className="text-sm font-bold text-white mb-3">Select Court</h2>
@@ -534,7 +435,6 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                         </div>
                         <div>
                           <p className="font-semibold text-white">{court.name}</p>
-                          <p className="text-xs text-slate-500">{court.sportType.replace(/_/g, " ")}</p>
                         </div>
                         <span className="ml-auto text-xs font-bold text-lime-400">
                           from {formatCurrency(Math.min(...(court.pricingRules?.map((r: any) => r.pricePerHour) || [facility.minPrice ?? 0])))}/hr
@@ -610,7 +510,7 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
   <p className="text-slate-400 text-sm">{availability.note || "No slots available on this date."}</p>
 ) : (
    <div className="space-y-3">
-     <div id="slot-grid" className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5">
+     <div id="slot-grid" className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
       {(() => {
         const ot = facility?.openTime || "06:00"
         const ct = facility?.closeTime || "22:00"
@@ -667,7 +567,7 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                }
              }
            }
-           let bgClass = "border-white/10 text-white hover:border-lime-400/50 active:bg-white/5"
+           let bgClass = "border-lime-400/50 text-white hover:border-lime-400 hover:bg-lime-400/10 active:bg-lime-400/20"
 
            if (isStartSelected || isEndSelected) bgClass = "bg-lime-400 border-lime-400 text-[#070d12] font-bold"
            else if (isInRange) bgClass = "bg-lime-400/20 border-lime-400/30 text-lime-300"
@@ -688,8 +588,8 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                   } else if (selectedSlot?.start && idx > startIndex) { 
                     setSelectedSlot({ ...selectedSlot, end: time }) 
                   } 
-                }} disabled={isDisabled} className={cn("rounded-lg border px-1 py-2 text-[11px] font-medium transition min-h-[36px]", bgClass)}>
-               {time}
+                }} disabled={isDisabled} className={cn("rounded-lg border px-3 py-3 text-sm font-semibold transition min-h-[48px]", bgClass)}>
+               {formatTime12h(time)}
              </button>
            )
          })
@@ -767,6 +667,28 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                           <span className="text-lime-400">₹{slotPrice}</span>
                         </div>
                       </div>
+
+                      {/* Amenities */}
+                      <div className="mt-4 pt-4 border-t border-white/10">
+                        <p className="text-xs font-bold text-slate-400 uppercase mb-3">Amenities</p>
+                        {(facility.amenities && facility.amenities.length > 0) ? (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            {(facility.amenities || []).map((amenity: string) => {
+                              const key = amenity.toLowerCase().replace(/\s+/g, "_")
+                              const Icon = AMENITY_ICONS[key] || MapPin
+                              return (
+                                <div key={amenity} className="flex items-center gap-2 p-3 rounded-lg border border-white/10 bg-[#080f15]">
+                                  <Icon className="h-5 w-5 text-lime-400" />
+                                  <span className="text-xs text-slate-300 capitalize">{amenity.replace(/_/g, " ")}</span>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-slate-500">No amenities listed for this facility.</p>
+                        )}
+                      </div>
+
                        <Button
                          className="w-full bg-lime-400 font-bold text-black hover:bg-lime-300 mt-4"
                          onClick={() => {
@@ -799,83 +721,9 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
                 </Card>
               </div>
             </aside>
-          </div>
         </div>
       </div>
-
-      <div className="md:pl-[262px] px-4 pb-10">
-        <h2 className="text-lg font-bold text-white mb-3">Related Venues</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {(relatedData?.facilities || []).filter((f: any) => f.id !== facilityId).slice(0, 4).map((f: any) => (
-            <Link key={f.id} href={`/facility/${f.id}`} className="rounded-xl border border-white/10 bg-[#131C2E] p-3 hover:border-orange-400/30">
-              <p className="font-semibold text-white">{f.name}</p>
-              <p className="text-xs text-slate-400">{f.city}, {f.state}</p>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* Reviews Section */}
-      <div className="md:pl-[262px] px-4 pb-12">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-lg font-bold text-white mb-1">Reviews ({facilityReviews?.total || 0})</h2>
-            {facilityReviews?.total && (
-              <p className="text-sm text-slate-400">
-                {facility.avgRating?.toFixed(1) || 0} ⭐ ({facility.reviewCount || 0} reviews)
-              </p>
-            )}
-          </div>
-          {session && eligibleBookings.length > 0 && !facilityReviews?.reviews?.some((r: any) => r.userId === session.user.id) && (
-            <Button
-              size="sm"
-              className="bg-orange-400 font-bold text-black hover:bg-orange-300"
-              onClick={() => setReviewDialogOpen(true)}
-            >
-              <Edit className="mr-1.5 h-4 w-4" /> Write a Review
-            </Button>
-          )}
-          {session && eligibleBookings.length === 0 && !facilityReviews?.reviews.some((r: any) => r.userId === session.user.id) && (
-            <Button size="sm" variant="outline" className="border-white/10 text-white disabled:opacity-50" disabled>
-              Complete a booking to review
-            </Button>
-          )}
-        </div>
-
-        {(facilityReviews?.reviews || []).length > 0 ? (
-          <div className="space-y-4">
-            {(facilityReviews?.reviews as any[]).map((review) => (
-              <div key={review.id} className="rounded-xl border border-white/10 bg-[#131C2E] p-4">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#182238]">
-                    <User className="h-4 w-4 text-slate-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{review.user?.name || "Anonymous"}</p>
-                    <div className="flex items-center gap-1 text-yellow-400 text-xs">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <Star key={star} className={`h-3 w-3 ${star <= review.rating ? "fill" : ""}`} />
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-xs text-slate-500">{new Date(review.createdAt).toLocaleDateString("en-IN")}</p>
-                </div>
-                {review.comment && (
-                  <p className="text-sm text-slate-300 leading-relaxed">{review.comment}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : eligibleBookings.length === 0 && session ? (
-          <div className="text-center py-8 text-slate-400 text-sm">
-            No reviews yet. Be the first to share your experience after booking!
-          </div>
-        ) : (
-          <div className="text-center py-8 text-slate-400 text-sm">
-            No reviews yet.
-          </div>
-        )}
-      </div>
+    </div>
 
       {showBookingModal && selectedCourt && selectedSlot && (
         <BookingModal
@@ -887,79 +735,6 @@ const { data: availability, isLoading: availabilityLoading, refetch: refetchAvai
         />
       )}
 
-      {/* Review Dialog */}
-      <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
-        <DialogTrigger asChild>
-          <button className="hidden" onClick={() => setReviewDialogOpen(true)} />
-        </DialogTrigger>
-        <DialogContent className="max-w-md bg-[#131C2E] border border-white/10 rounded-2xl shadow-2xl p-6">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-white">Write a Review</DialogTitle>
-            <DialogDescription className="text-slate-400 text-sm">
-              Share your experience at {facility?.name}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="pt-4 space-y-4">
-            <div className="space-y-2">
-              <Label className="text-xs font-medium text-slate-300">Rating</Label>
-              <div className="flex items-center gap-1">
-                {[5, 4, 3, 2, 1].map((star) => (
-                  <button
-                    key={star}
-                    onClick={() => setReviewRating(star)}
-                    className={`p-1 hover:text-yellow-400 transition-colors text-yellow-400 ${reviewRating >= star ? "fill-yellow-400" : "text-slate-600"}`}
-                  >
-                    <Star className="h-5 w-5" />
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-medium text-slate-300">Comment (optional)</Label>
-              <Textarea
-                value={reviewComment}
-                onChange={(e) => setReviewComment(e.target.value)}
-                placeholder="Tell others about your experience..."
-                className="bg-[#0B1020]/50 border-white/10 text-white focus:border-orange-400 focus:ring-orange-400/20 min-h-[80px] rounded-lg"
-                rows={3}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-medium text-slate-300">Booking</Label>
-              <Select
-                value={reviewBookingId || ""}
-                onValueChange={(value) => setReviewBookingId(value || null)}
-              >
-                <SelectTrigger className="w-full bg-[#0B1020]/50 border-white/10 rounded-lg py-2.5 text-white focus:border-orange-400">
-                  <SelectValue placeholder="Select a completed booking" />
-                </SelectTrigger>
-                <SelectContent>
-                  {eligibleBookings.map((b: any) => (
-                    <SelectItem key={b.id} value={b.id}>
-                      {b.court?.name || "Court"} · {new Date(b.startTime).toLocaleDateString("en-IN")}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-4 border-t border-white/10">
-            <Button variant="outline" className="border-white/10 text-white hover:bg-white/5 px-4" onClick={() => setReviewDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              className="bg-orange-400 font-bold text-black hover:bg-orange-300 px-6"
-              disabled={createReview.isPending || !reviewBookingId}
-              onClick={() => {
-                if (!reviewBookingId) return
-                createReview.mutate({ bookingId: reviewBookingId, rating: reviewRating, comment: reviewComment || undefined })
-              }}
-            >
-              {createReview.isPending ? "Submitting..." : "Submit Review"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

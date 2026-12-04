@@ -121,3 +121,8 @@ export function getPaymentStatusColor(status: string): string {
       return "bg-gray-100 text-gray-800"
   }
 }
+export function parseNumeric(v: string): number {
+  if (v.trim() === "") return 0
+  const n = Number(v)
+  return Number.isFinite(n) ? n : 0
+}

@@ -24,6 +24,7 @@ import { Sidebar } from "@/components/layout/Sidebar"
 import { TopNavbar } from "@/modules/shared/components/layout/TopNavbar"
 import { trpc } from "@/lib/trpc"
 import { toast } from "@/hooks/use-toast"
+import { parseNumeric } from "@/lib/utils"
 
 export default function SponsorOffersPage() {
   const { data: session, status } = useSession()
@@ -220,18 +221,18 @@ export default function SponsorOffersPage() {
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-slate-300">Discount Value</Label>
                           <div className="relative">
-                            <Input type="number" value={newOffer.discountValue} onChange={(e) => setNewOffer({ ...newOffer, discountValue: Number(e.target.value) })} className="bg-[#0B1020]/50 border-white/10 rounded-lg pl-9 pr-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                            <Input type="number" value={newOffer.discountValue} onChange={(e) => setNewOffer({ ...newOffer, discountValue: parseNumeric(e.target.value) })} className="bg-[#0B1020]/50 border-white/10 rounded-lg pl-9 pr-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
                             {newOffer.discountType === "PERCENTAGE" ? <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">%</span> : <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">₹</span>}
                           </div>
                         </div>
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-slate-300">Max Discount (₹)</Label>
-                          <Input type="number" value={newOffer.maxDiscount} onChange={(e) => setNewOffer({ ...newOffer, maxDiscount: Number(e.target.value) })} placeholder="0" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                          <Input type="number" value={newOffer.maxDiscount} onChange={(e) => setNewOffer({ ...newOffer, maxDiscount: parseNumeric(e.target.value) })} placeholder="0" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
                           <p className="text-[10px] text-slate-500">Set 0 for no cap</p>
                         </div>
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-slate-300">Min Booking (₹)</Label>
-                          <Input type="number" value={newOffer.minBookingAmount} onChange={(e) => setNewOffer({ ...newOffer, minBookingAmount: Number(e.target.value) })} placeholder="0" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                          <Input type="number" value={newOffer.minBookingAmount} onChange={(e) => setNewOffer({ ...newOffer, minBookingAmount: parseNumeric(e.target.value) })} placeholder="0" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
                           <p className="text-[10px] text-slate-500">Set 0 for no minimum</p>
                         </div>
                       </div>
@@ -246,11 +247,11 @@ export default function SponsorOffersPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-slate-300">Number of Coupons</Label>
-                          <Input type="number" value={newOffer.couponCount} onChange={(e) => setNewOffer({ ...newOffer, couponCount: Number(e.target.value) })} placeholder="100" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                          <Input type="number" value={newOffer.couponCount} onChange={(e) => setNewOffer({ ...newOffer, couponCount: parseNumeric(e.target.value) })} placeholder="100" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
                         </div>
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-slate-300">Valid For (days)</Label>
-                          <Input type="number" value={newOffer.validityDays} onChange={(e) => setNewOffer({ ...newOffer, validityDays: Number(e.target.value) })} placeholder="30" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
+                          <Input type="number" value={newOffer.validityDays} onChange={(e) => setNewOffer({ ...newOffer, validityDays: parseNumeric(e.target.value) })} placeholder="30" className="bg-[#0B1020]/50 border-white/10 rounded-lg px-3 py-2.5 text-white focus:border-orange-400 focus:ring-orange-400/20" />
                         </div>
                       </div>
                     </section>
@@ -300,7 +301,7 @@ export default function SponsorOffersPage() {
                         </div>
                         <div className="rounded-lg bg-white/5 p-2.5">
                           <p className="text-slate-500 uppercase tracking-wider">Max discount</p>
-                          <p className="font-bold text-white">{newOffer.maxDiscount ? `₹${newOffer.maxDiscount}` : "No cap"}</p>
+                          <p className="font-bold text-white">₹{newOffer.maxDiscount}</p>
                         </div>
                         <div className="rounded-lg bg-white/5 p-2.5">
                           <p className="text-slate-500 uppercase tracking-wider">Validity</p>

@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ChevronDown, Menu, Search as SearchIcon, Users, LogOut, Home, CalendarDays, Ticket, ShieldCheck, Trophy, Gift, Wallet, Bell, Zap, MapPin } from "lucide-react"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, parseNumeric } from "@/lib/utils"
 import { trpc } from "@/lib/trpc"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { toast } from "@/hooks/use-toast"
@@ -141,7 +141,7 @@ export default function BookAtVenuePage() {
           <div className="ml-auto flex items-center gap-3">
             <div className="flex items-center gap-2">
               <label className="text-xs text-slate-400">Duration (min)</label>
-              <input type="number" value={duration} onChange={(e) => setDuration(Number(e.target.value))} min={30} max={240} step={30} className="w-20 rounded-lg border border-white/10 bg-[#121b24] px-2 py-1 text-sm text-white" />
+              <input type="number" value={duration} onChange={(e) => setDuration(parseNumeric(e.target.value))} min={30} max={240} step={30} className="w-20 rounded-lg border border-white/10 bg-[#121b24] px-2 py-1 text-sm text-white" />
             </div>
             {lat != null && lng != null && <span className="text-[10px] text-slate-500 hidden sm:inline">📍 {lat.toFixed(4)}, {lng.toFixed(4)}</span>}
           </div>

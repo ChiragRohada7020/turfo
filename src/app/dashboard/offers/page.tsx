@@ -110,7 +110,7 @@ export default function OffersPage() {
                       <div className="flex items-center gap-2 text-xs text-slate-500 mb-3">
                         <Tag className="h-3.5 w-3.5" />
                         <span className="font-mono font-bold text-lime-300">{offer.code}</span>
-                        {offer.maxDiscount && (
+                        {offer.maxDiscount !== null && offer.maxDiscount !== undefined && (
                           <span className="text-slate-400">· Max ₹{offer.maxDiscount}</span>
                         )}
                       </div>

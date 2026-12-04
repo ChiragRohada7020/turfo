@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { trpc } from "@/lib/trpc"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { OWNER_NAV } from "@/modules/shared/constants/navigation"
+import { parseNumeric } from "@/lib/utils"
 
 export default function TaskManagementPage() {
   const { data: session, status } = useSession()
@@ -60,10 +61,10 @@ export default function TaskManagementPage() {
               <Label>Enable AI Task Generation</Label>
               <input type="checkbox" checked={form.aiEnabled} onChange={(e) => setForm({ ...form, aiEnabled: e.target.checked })} />
             </div>
-            <div><Label>Max Active Tasks</Label><Input type="number" value={form.maxActiveTasks} onChange={(e) => setForm({ ...form, maxActiveTasks: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" /></div>
-            <div><Label>Max Reward Points Per Task</Label><Input type="number" value={form.maxRewardPointsPerTask} onChange={(e) => setForm({ ...form, maxRewardPointsPerTask: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" /></div>
-            <div><Label>Monthly Reward Budget</Label><Input type="number" value={form.monthlyRewardBudget} onChange={(e) => setForm({ ...form, monthlyRewardBudget: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" /></div>
-            <div><Label>Default Expiry Days</Label><Input type="number" value={form.defaultExpiryDays} onChange={(e) => setForm({ ...form, defaultExpiryDays: Number(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" /></div>
+            <div><Label>Max Active Tasks</Label><Input type="number" value={form.maxActiveTasks} onChange={(e) => setForm({ ...form, maxActiveTasks: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" /></div>
+            <div><Label>Max Reward Points Per Task</Label><Input type="number" value={form.maxRewardPointsPerTask} onChange={(e) => setForm({ ...form, maxRewardPointsPerTask: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" /></div>
+            <div><Label>Monthly Reward Budget</Label><Input type="number" value={form.monthlyRewardBudget} onChange={(e) => setForm({ ...form, monthlyRewardBudget: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" /></div>
+            <div><Label>Default Expiry Days</Label><Input type="number" value={form.defaultExpiryDays} onChange={(e) => setForm({ ...form, defaultExpiryDays: parseNumeric(e.target.value) })} className="bg-[#121b24] border-white/10 text-white" /></div>
             <Button onClick={() => update.mutate(form)} disabled={update.isPending}>{update.isPending ? "Saving..." : "Save"}</Button>
           </CardContent>
         </Card>

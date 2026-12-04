@@ -30,7 +30,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { TopNavbar } from "@/modules/shared/components/layout/TopNavbar"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, parseNumeric } from "@/lib/utils"
 import { trpc } from "@/lib/trpc"
 import { toast } from "@/hooks/use-toast"
 import {
@@ -43,6 +43,7 @@ import {
 } from "recharts"
 
 const STATIC_COLORS = ["#22c55e", "#a855f7", "#3b82f6", "#f59e0b", "#ef4444"]
+
 
 export default function SponsorDashboardPage() {
   const { data: session, status } = useSession()
@@ -259,11 +260,11 @@ export default function SponsorDashboardPage() {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-slate-300">Value</Label>
-                        <Input type="number" value={newOffer.discountValue} onChange={(e) => setNewOffer({ ...newOffer, discountValue: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                        <Input type="number" value={newOffer.discountValue} onChange={(e) => setNewOffer({ ...newOffer, discountValue: parseNumeric(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
                       </div>
                       <div className="space-y-2">
                         <Label className="text-slate-300">Max Discount (₹)</Label>
-                        <Input type="number" value={newOffer.maxDiscount} onChange={(e) => setNewOffer({ ...newOffer, maxDiscount: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                        <Input type="number" value={newOffer.maxDiscount} onChange={(e) => setNewOffer({ ...newOffer, maxDiscount: parseNumeric(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
                       </div>
                     </div>
                   </div>
@@ -273,16 +274,16 @@ export default function SponsorDashboardPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-slate-300">Number of Coupons</Label>
-                        <Input type="number" value={newOffer.couponCount} onChange={(e) => setNewOffer({ ...newOffer, couponCount: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                        <Input type="number" value={newOffer.couponCount} onChange={(e) => setNewOffer({ ...newOffer, couponCount: parseNumeric(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
                       </div>
                       <div className="space-y-2">
                         <Label className="text-slate-300">Valid for (days) after redemption</Label>
-                        <Input type="number" value={newOffer.validityDays} onChange={(e) => setNewOffer({ ...newOffer, validityDays: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                        <Input type="number" value={newOffer.validityDays} onChange={(e) => setNewOffer({ ...newOffer, validityDays: parseNumeric(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <Label className="text-slate-300">Min Booking Amount (₹)</Label>
-                      <Input type="number" value={newOffer.minBookingAmount} onChange={(e) => setNewOffer({ ...newOffer, minBookingAmount: Number(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
+                      <Input type="number" value={newOffer.minBookingAmount} onChange={(e) => setNewOffer({ ...newOffer, minBookingAmount: parseNumeric(e.target.value) })} className="bg-[#182238] border-white/10 text-white focus:border-orange-400" />
                     </div>
                   </div>
 

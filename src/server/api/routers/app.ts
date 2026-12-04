@@ -2874,7 +2874,7 @@ payments: createTRPCRouter({
         validityDays: z.number().min(1).default(30),
         validFrom: z.string().datetime().optional(),
         validTo: z.string().datetime().optional(),
-        maxUses: z.number().min(1).default(100),
+        maxUses: z.number().min(0).default(100),
         maxUsesPerUser: z.number().min(1).default(1),
         targetAudience: z.enum(["ALL", "FREQUENT", "NEW", "HIGH_RELIABILITY", "SPECIFIC_SPORT"]).default("ALL"),
         targetSport: z.nativeEnum(SportType).optional(),

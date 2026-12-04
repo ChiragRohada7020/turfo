@@ -13,6 +13,7 @@ import { Sidebar } from "@/components/layout/Sidebar"
 import { useSession } from "next-auth/react"
 import { toast } from "@/hooks/use-toast"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts"
+import { parseNumeric } from "@/lib/utils"
 
 export default function AdminUserDetailPage() {
   const params = useParams()
@@ -299,7 +300,7 @@ export default function AdminUserDetailPage() {
                       </div>
                       <div>
                         <Label>Quantity</Label>
-                        <Input type="number" min={1} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} className="bg-[#182238] border-white/10 text-white" />
+                        <Input type="number" min={1} value={quantity} onChange={(e) => setQuantity(parseNumeric(e.target.value))} className="bg-[#182238] border-white/10 text-white" />
                       </div>
                       <Button
                         className="w-full bg-orange-400 text-black hover:bg-orange-300"
