@@ -1263,7 +1263,7 @@ export const appRouter = createTRPCRouter({
         const ownerPayout = totalPrice - platformFee
 
 
-// In booking create, after creating booking:
+        // In booking create, after creating booking:
         const verificationCode = randomBytes(16).toString("hex")
 
         // Create booking with conflict re-check in transaction (prevents race conditions)
@@ -1293,7 +1293,7 @@ export const appRouter = createTRPCRouter({
               endTime,
               duration,
               totalPrice: totalPrice,
-              status: BookingStatus.CONFIRMED,
+              status: isOwnerBooking ? BookingStatus.COMPLETED : BookingStatus.CONFIRMED,
               verificationCode,
               maxPlayers: input.maxPlayers || (courtSportType === "PS_GAMES" ? (input.players || 1) : 1),
               isPublic: input.isPublic || false,
@@ -1350,7 +1350,7 @@ export const appRouter = createTRPCRouter({
             select: { name: true, phone: true },
           })
 
-          if (player?.phone && facility) {
+          if (player?.phone && facility && !isOwnerBooking) {
             await sendBookingConfirmationToPlayer(player.phone, {
               facilityName: facility.name,
               courtName: null,
