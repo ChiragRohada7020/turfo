@@ -1067,8 +1067,12 @@ export const appRouter = createTRPCRouter({
         z.object({
           facilityId: z.string(),
           courtId: z.string().optional(),
-          startTime: z.string().datetime(),
-          endTime: z.string().datetime(),
+          startTime: z.string().refine(val => !isNaN(new Date(val).getTime()), {
+            message: "Invalid datetime",
+          }),
+          endTime: z.string().refine(val => !isNaN(new Date(val).getTime()), {
+            message: "Invalid datetime",
+          }),
           notes: z.string().optional(),
           maxPlayers: z.number().min(1).max(20).optional(),
           isPublic: z.boolean().optional(),
@@ -1819,7 +1823,7 @@ export const appRouter = createTRPCRouter({
       .input(z.object({
         facilityId: z.string(),
         courtId: z.string().optional(),
-        slots: z.array(z.object({ startTime: z.string().datetime(), endTime: z.string().datetime() })).min(1),
+        slots: z.array(z.object({ startTime: z.string().refine(val => !isNaN(new Date(val).getTime()), { message: "Invalid datetime" }), endTime: z.string().refine(val => !isNaN(new Date(val).getTime()), { message: "Invalid datetime" }) })).min(1),
         notes: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
