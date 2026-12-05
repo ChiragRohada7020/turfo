@@ -277,16 +277,16 @@ Format: Use *bold* for key info. No long paragraphs.`
           if (conversation) {
             if (toolName === "check_availability" && result && !result.error) {
               conversation.step = "awaiting_confirmation"
+              const court = courts.find(c => c.id === toolArgs.courtId)
               conversation.parsed = {
                 ...conversation.parsed,
                 courtId: toolArgs.courtId,
-                facilityId: toolArgs.facilityId,
+                facilityId: court ? court.facilityId : toolArgs.facilityId,
                 date: toolArgs.date,
                 startTime: toolArgs.startTime,
                 endTime: toolArgs.endTime,
                 status: "awaiting_confirmation",
               }
-              const court = courts.find(c => c.id === toolArgs.courtId)
               if (court) {
                 conversation.parsed.courtName = court.name
                 conversation.parsed.facilityName = court.facilityName
