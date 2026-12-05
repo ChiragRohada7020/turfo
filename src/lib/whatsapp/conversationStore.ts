@@ -4,13 +4,17 @@ export interface ParsedBooking {
   date: string
   startTime?: string
   endTime?: string
+  courtId?: string
+  facilityId?: string
   courtName?: string
+  facilityName?: string
   playerName?: string
   playerPhone?: string
   notes?: string
   needsTimeClarification?: boolean
   needsCourtSelection?: boolean
   availableCourts?: Array<{ id: string; name: string; facilityName: string }>
+  status?: "awaiting_confirmation" | "confirmed"
 }
 
 export interface MessageHistory {
@@ -20,7 +24,7 @@ export interface MessageHistory {
 }
 
 export interface ConversationState {
-  step: "initial" | "awaiting_court" | "awaiting_time_clarification" | "awaiting_confirmation"
+  step: "initial" | "awaiting_court" | "awaiting_time_clarification" | "awaiting_confirmation" | "confirmed"
   parsed: ParsedBooking
   ownerId: string
   ownerPhone: string

@@ -8,6 +8,7 @@ import {
   ConversationState,
   ParsedBooking,
 } from "@/lib/whatsapp/conversationStore"
+import { encode } from "next-auth/jwt"
 
 const KILO_API_URL = process.env.KILO_API_URL || "https://ai-gateway.kilo.ai/api/v1/chat/completions"
 const KILO_API_KEY = process.env.KILO_API_KEY
@@ -65,14 +66,26 @@ const AI_TOOLS = [
   }
 ]
 
-async function callMcpTool(tool: string, params: any, lid: string): Promise<any> {
+async function callMcpTool(tool: string, params: any, lid: string, owner?: any): Promise<any> {
+  let token = ""
+  if (owner) {
+    token = await encode({
+      token: { id: owner.id, role: owner.role, email: owner.email, name: owner.name },
+      secret: process.env.NEXTAUTH_SECRET!,
+      maxAge: 30 * 24 * 60 * 60,
+    })
+  }
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "x-whatsapp-lid": lid,
+  }
+  if (token) headers.Authorization = `Bearer ${token}`
+
   try {
     const res = await fetch(MCP_ENDPOINT, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-whatsapp-lid": lid,
-      },
+      headers,
       body: JSON.stringify({ tool, params }),
     })
 
@@ -101,7 +114,7 @@ async function executeAiTool(toolName: string, params: any, lid: string, courts:
 
     case "check_availability": {
       const { courtId, date, startTime, endTime } = params
-      const result = await callMcpTool("player.getAvailability", { courtId, date }, lid)
+      const result = await callMcpTool("player.getAvailability", { courtId, date }, lid, owner)
       return result
     }
 
@@ -121,7 +134,7 @@ async function executeAiTool(toolName: string, params: any, lid: string, courts:
         isPublic: false,
         maxPlayers: 1,
         notes,
-      }, lid)
+      }, lid, owner)
       
       const booking = await prisma.booking.findUnique({
         where: { id: result.id },
@@ -142,6 +155,7 @@ async function chatWithAI(
   text: string,
   courts: any[],
   conversation: ConversationState | null,
+  conversationKey: string,
   owner: any,
   lid: string
 ): Promise<string> {
@@ -258,6 +272,37 @@ Format: Use *bold* for key info. No long paragraphs.`
         
         try {
           const result = await executeAiTool(toolName, toolArgs, lid, courts, owner)
+          
+          // Track booking progress in conversation state
+          if (conversation) {
+            if (toolName === "check_availability" && result && !result.error) {
+              conversation.step = "awaiting_confirmation"
+              conversation.parsed = {
+                ...conversation.parsed,
+                courtId: toolArgs.courtId,
+                facilityId: toolArgs.facilityId,
+                date: toolArgs.date,
+                startTime: toolArgs.startTime,
+                endTime: toolArgs.endTime,
+                status: "awaiting_confirmation",
+              }
+              const court = courts.find(c => c.id === toolArgs.courtId)
+              if (court) {
+                conversation.parsed.courtName = court.name
+                conversation.parsed.facilityName = court.facilityName
+              }
+              setConversation(conversationKey, conversation)
+            }
+            if (toolName === "create_booking" && result && !result.error) {
+              conversation.step = "confirmed"
+              conversation.parsed = {
+                ...conversation.parsed,
+                status: "confirmed",
+              }
+              setConversation(conversationKey, conversation)
+            }
+          }
+          
           messages.push({
             role: "tool",
             tool_call_id: toolCall.id,
@@ -529,14 +574,64 @@ export async function POST(req: NextRequest) {
     
     console.log("[WhatsApp] Conversation history before AI:", conversation?.history?.length || 0, "messages")
 
+    // Direct confirmation: user says yes to a pending booking
+    if (conversation?.step === "awaiting_confirmation" && conversation.parsed?.status === "awaiting_confirmation") {
+      const confirmationWords = ["haa", "yes", "ok", "okay", "book it", "confirm", "kar do", "krdo", "book karo", "confirm karo", "sure", "k", "hai", "confirm kar do", "book kar do"]
+      const isConfirmation = confirmationWords.some(w => messageBody.toLowerCase().includes(w))
+
+      if (isConfirmation) {
+        const parsed = conversation.parsed
+        try {
+          const result = await callMcpTool("player.createBooking", {
+            facilityId: parsed.facilityId,
+            courtId: parsed.courtId,
+            startTime: `${parsed.date}T${parsed.startTime}:00`,
+            endTime: `${parsed.date}T${parsed.endTime}:00`,
+            isPublic: false,
+            maxPlayers: 1,
+            notes: `Offline booking via WhatsApp by owner. Player: ${owner.name}`,
+          }, from, owner)
+
+          const booking = await prisma.booking.findUnique({
+            where: { id: result.id },
+            include: {
+              facility: { select: { name: true, address: true, city: true, state: true } },
+              court: { select: { name: true } },
+            },
+          })
+
+          if (booking) {
+            const response = formatBookingResponse(booking)
+            addMessageToHistory(conversationKey, "assistant", response)
+            clearConversation(conversationKey)
+            await sendWhatsAppMessage(cleanFrom, response, isLid)
+            return NextResponse.json({ success: true })
+          }
+        } catch (e: any) {
+          const failMsg = `❌ Booking failed: ${e.message}. Please try again.`
+          addMessageToHistory(conversationKey, "assistant", failMsg)
+          setConversation(conversationKey, conversation)
+          await sendWhatsAppMessage(cleanFrom, failMsg, isLid)
+          return NextResponse.json({ success: false, error: e.message })
+        }
+      }
+    }
+
     // Let AI handle everything naturally with tools
-    const aiResponse = await chatWithAI(messageBody, courts, conversation, owner, from)
+    const aiResponse = await chatWithAI(messageBody, courts, conversation, conversationKey, owner, from)
     
     // Add AI response to history
     addMessageToHistory(conversationKey, "assistant", aiResponse)
     
-    // Check if AI created a booking (look for booking confirmation in response)
-    if (aiResponse.includes("Booking Confirmed") || aiResponse.includes("✅")) {
+    // Persist conversation state updates (e.g. awaiting_confirmation)
+    if (conversation) {
+      setConversation(conversationKey, conversation)
+    }
+    
+    // Check if booking was confirmed via AI tool flow
+    if (conversation?.parsed?.status === "confirmed") {
+      clearConversation(conversationKey)
+    } else if (aiResponse.includes("Booking Confirmed") || aiResponse.includes("✅")) {
       clearConversation(conversationKey)
     } else if (conversation && (messageBody.toLowerCase().includes("cancel") || messageBody.toLowerCase().includes("stop"))) {
       clearConversation(conversationKey)
