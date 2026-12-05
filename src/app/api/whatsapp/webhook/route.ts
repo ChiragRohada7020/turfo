@@ -93,7 +93,7 @@ async function callMcpTool(tool: string, params: any, lid: string, owner?: any):
     if (!res.ok) {
       throw new Error(json.error || `MCP call failed: ${res.status}`)
     }
-    return json
+    return json.result || json
   } catch (e) {
     console.error("[WhatsApp] MCP call failed:", e)
     throw e
