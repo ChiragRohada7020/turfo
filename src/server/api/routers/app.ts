@@ -1089,6 +1089,13 @@ export const appRouter = createTRPCRouter({
 
         const startTime = new Date(input.startTime)
         let endTime = new Date(input.endTime)
+        // Treat naive datetime strings (no timezone) as IST (UTC+5:30)
+        const IST_OFFSET = 5.5 * 60 * 60 * 1000
+        const hasTz = /[Zz]|[+-]\d{2}:\d{2}$/.test(input.startTime)
+        if (!hasTz) {
+          startTime.setTime(startTime.getTime() - IST_OFFSET)
+          endTime.setTime(endTime.getTime() - IST_OFFSET)
+        }
         if (endTime <= startTime) endTime = new Date(endTime.getTime() + 24 * 60 * 60 * 1000)
         const duration = Math.round((endTime.getTime() - startTime.getTime()) / (1000 * 60))
 
