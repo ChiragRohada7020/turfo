@@ -129,8 +129,8 @@ async function executeAiTool(toolName: string, params: any, lid: string, courts:
       const result = await callMcpTool("player.createBooking", {
         facilityId,
         courtId,
-        startTime: `${date}T${startTime}:00`,
-        endTime: `${date}T${endTime}:00`,
+        startTime: `${date}T${startTime}:00+05:30`,
+        endTime: `${date}T${endTime}:00+05:30`,
         isPublic: false,
         maxPlayers: 1,
         notes,
@@ -585,8 +585,8 @@ export async function POST(req: NextRequest) {
           const result = await callMcpTool("player.createBooking", {
             facilityId: parsed.facilityId,
             courtId: parsed.courtId,
-            startTime: `${parsed.date}T${parsed.startTime}:00`,
-            endTime: `${parsed.date}T${parsed.endTime}:00`,
+            startTime: `${parsed.date}T${parsed.startTime}:00+05:30`,
+            endTime: `${parsed.date}T${parsed.endTime}:00+05:30`,
             isPublic: false,
             maxPlayers: 1,
             notes: `Offline booking via WhatsApp by owner. Player: ${owner.name}`,
