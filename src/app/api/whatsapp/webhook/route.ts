@@ -313,11 +313,14 @@ Format: Use *bold* for key info. No long paragraphs.`
             if (toolName === "check_availability" && result && !result.error) {
               const court = courts.find(c => c.id === toolArgs.courtId)
               conversation.step = "awaiting_confirmation"
+              // Use our correctly extracted date from user message (conversation.parsed.date),
+              // not toolArgs.date from AI (which may use stale system prompt date)
+              const bookingDate = conversation.parsed?.date || toolArgs.date
               conversation.parsed = {
                 ...conversation.parsed,
                 courtId: toolArgs.courtId,
                 facilityId: court ? court.facilityId : toolArgs.facilityId,
-                date: toolArgs.date,
+                date: bookingDate,
                 startTime: toolArgs.startTime,
                 endTime: toolArgs.endTime,
                 status: "awaiting_confirmation",
