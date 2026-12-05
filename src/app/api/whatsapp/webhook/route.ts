@@ -276,8 +276,8 @@ Format: Use *bold* for key info. No long paragraphs.`
           // Track booking progress in conversation state
           if (conversation) {
             if (toolName === "check_availability" && result && !result.error) {
-              conversation.step = "awaiting_confirmation"
               const court = courts.find(c => c.id === toolArgs.courtId)
+              conversation.step = "awaiting_confirmation"
               conversation.parsed = {
                 ...conversation.parsed,
                 courtId: toolArgs.courtId,
@@ -292,6 +292,47 @@ Format: Use *bold* for key info. No long paragraphs.`
                 conversation.parsed.facilityName = court.facilityName
               }
               setConversation(conversationKey, conversation)
+
+              // Directly create the booking for owner offline booking (no need to wait for user confirmation)
+              try {
+                const bookingResult = await callMcpTool("player.createBooking", {
+                  facilityId: court ? court.facilityId : toolArgs.facilityId,
+                  courtId: toolArgs.courtId,
+                  startTime: `${toolArgs.date}T${toolArgs.startTime}:00+05:30`,
+                  endTime: `${toolArgs.date}T${toolArgs.endTime}:00+05:30`,
+                  isPublic: false,
+                  maxPlayers: 1,
+                  notes: `Offline booking via WhatsApp by owner. Player: ${owner.name}`,
+                }, lid, owner)
+
+                conversation.step = "confirmed"
+                conversation.parsed = {
+                  ...conversation.parsed,
+                  status: "confirmed",
+                }
+                setConversation(conversationKey, conversation)
+
+                // Fetch the created booking to return full details
+                const booking = await prisma.booking.findUnique({
+                  where: { id: bookingResult.id },
+                  include: {
+                    facility: { select: { name: true, address: true, city: true, state: true } },
+                    court: { select: { name: true } },
+                  },
+                })
+
+                messages.push({
+                  role: "tool",
+                  tool_call_id: toolCall.id,
+                  content: JSON.stringify(booking || bookingResult)
+                })
+              } catch (createErr: any) {
+                messages.push({
+                  role: "tool",
+                  tool_call_id: toolCall.id,
+                  content: JSON.stringify({ error: createErr.message })
+                })
+              }
             }
             if (toolName === "create_booking" && result && !result.error) {
               conversation.step = "confirmed"
