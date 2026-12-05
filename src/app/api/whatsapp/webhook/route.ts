@@ -17,6 +17,16 @@ const KILO_MODEL = process.env.KILO_MODEL || "kilo-auto/small"
 const MCP_API_URL = process.env.NEXT_PUBLIC_APP_URL || "https://strikora.in"
 const MCP_ENDPOINT = `${MCP_API_URL}/api/mcp`
 
+// Extract booking id from various MCP response shapes
+function extractBookingId(result: any): string | undefined {
+  if (!result) return undefined
+  if (result.id) return result.id
+  if (result.data?.id) return result.data.id
+  if (result.booking?.id) return result.booking.id
+  if (result.result?.id) return result.result.id
+  return undefined
+}
+
 // Tools the AI can use for booking (OpenAI function calling format)
 const AI_TOOLS = [
   {
@@ -136,8 +146,12 @@ async function executeAiTool(toolName: string, params: any, lid: string, courts:
         notes,
       }, lid, owner)
       
+      const bookingId = extractBookingId(result)
+      if (!bookingId) {
+        throw new Error(`Booking created but no ID returned: ${JSON.stringify(result).slice(0, 200)}`)
+      }
       const booking = await prisma.booking.findUnique({
-        where: { id: result.id },
+        where: { id: bookingId },
         include: {
           facility: { select: { name: true, address: true, city: true, state: true } },
           court: { select: { name: true } },
@@ -313,8 +327,12 @@ Format: Use *bold* for key info. No long paragraphs.`
                 setConversation(conversationKey, conversation)
 
                 // Fetch the created booking to return full details
+                const bookingId = extractBookingId(bookingResult)
+                if (!bookingId) {
+                  throw new Error(`Booking created but no ID returned: ${JSON.stringify(bookingResult).slice(0, 200)}`)
+                }
                 const booking = await prisma.booking.findUnique({
-                  where: { id: bookingResult.id },
+                  where: { id: bookingId },
                   include: {
                     facility: { select: { name: true, address: true, city: true, state: true } },
                     court: { select: { name: true } },
@@ -697,8 +715,12 @@ export async function POST(req: NextRequest) {
               notes: `Offline booking via WhatsApp by owner. Player: ${owner.name}`,
             }, from, owner)
 
+            const bookingId = extractBookingId(result)
+            if (!bookingId) {
+              throw new Error(`Booking created but no ID returned: ${JSON.stringify(result).slice(0, 200)}`)
+            }
             const booking = await prisma.booking.findUnique({
-              where: { id: result.id },
+              where: { id: bookingId },
               include: {
                 facility: { select: { name: true, address: true, city: true, state: true } },
                 court: { select: { name: true } },
@@ -744,8 +766,12 @@ export async function POST(req: NextRequest) {
             notes: `Offline booking via WhatsApp by owner. Player: ${owner.name}`,
           }, from, owner)
 
+          const bookingId = extractBookingId(result)
+          if (!bookingId) {
+            throw new Error(`Booking created but no ID returned: ${JSON.stringify(result).slice(0, 200)}`)
+          }
           const booking = await prisma.booking.findUnique({
-            where: { id: result.id },
+            where: { id: bookingId },
             include: {
               facility: { select: { name: true, address: true, city: true, state: true } },
               court: { select: { name: true } },
