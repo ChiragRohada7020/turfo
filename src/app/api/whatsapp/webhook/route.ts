@@ -362,7 +362,24 @@ Format: Use *bold* for key info. No long paragraphs.`
     }
 
     // No tool calls - final response
-    return message.content || "I'm not sure how to help with that. Try asking me to book a court!"
+    const finalContent = message.content || "I'm not sure how to help with that. Try asking me to book a court!"
+
+    // Track court confirmation: if AI asks to confirm a specific court, store state
+    if (conversation && finalContent) {
+      const courtMatch = courts.find(c => finalContent.includes(c.name) || finalContent.includes(c.facilityName))
+      const isAskingConfirmation = /confirm|book kar|book karo|kar do|confirm kar|hai\?|\?$/.test(finalContent)
+      if (courtMatch && isAskingConfirmation) {
+        conversation.step = "awaiting_court_confirmation"
+        conversation.parsed = {
+          ...conversation.parsed,
+          courtName: courtMatch.name,
+          facilityName: courtMatch.facilityName,
+        }
+        setConversation(conversationKey, conversation)
+      }
+    }
+
+    return finalContent
   }
 
   return "Let me help you with that. What would you like to book?"
@@ -615,6 +632,100 @@ export async function POST(req: NextRequest) {
     
     console.log("[WhatsApp] Conversation history before AI:", conversation?.history?.length || 0, "messages")
 
+    // Extract date/time from user message and store in parsed state
+    const lowerMsg = messageBody.toLowerCase()
+    const today = new Date().toISOString().split("T")[0]
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0]
+    let parsedDate = conversation?.parsed?.date || today
+
+    if (lowerMsg.includes("tomorrow")) parsedDate = tomorrow
+    else if (lowerMsg.includes("today")) parsedDate = today
+    else if (lowerMsg.includes("day after")) parsedDate = new Date(Date.now() + 2 * 86400000).toISOString().split("T")[0]
+
+    // Extract time: "2pm to 3pm", "11 se 12", "14:00 to 15:00", "6-8pm", etc.
+    const timeMatch = lowerMsg.match(/(\d{1,2})\s*(am|pm)?\s*(?:to|se|-|–)\s*(\d{1,2})\s*(am|pm)?/)
+    let startTime = conversation?.parsed?.startTime
+    let endTime = conversation?.parsed?.endTime
+    if (timeMatch) {
+      const to24 = (h: number, meridiem: string | undefined) => {
+        let hh = h
+        if (meridiem === "pm" && hh < 12) hh += 12
+        if (meridiem === "am" && hh === 12) hh = 0
+        return String(hh).padStart(2, "0") + ":00"
+      }
+      startTime = to24(parseInt(timeMatch[1]), timeMatch[2])
+      endTime = to24(parseInt(timeMatch[3]), timeMatch[4])
+    }
+
+    // Update parsed with extracted date/time
+    if (conversation && (parsedDate !== conversation.parsed.date || startTime || endTime)) {
+      conversation.parsed = {
+        ...conversation.parsed,
+        date: parsedDate,
+        ...(startTime ? { startTime } : {}),
+        ...(endTime ? { endTime } : {}),
+      }
+      setConversation(conversationKey, conversation)
+    }
+
+    // Direct confirmation: user says yes to a pending court confirmation (AI asked which court)
+    if (conversation?.step === "awaiting_court_confirmation" && conversation.parsed?.courtName) {
+      const confirmationWords = ["haa", "yes", "ok", "okay", "book it", "confirm", "kar do", "krdo", "book karo", "confirm karo", "sure", "k", "hai", "confirm kar do", "book kar do"]
+      const isConfirmation = confirmationWords.some(w => messageBody.toLowerCase().includes(w))
+
+      if (isConfirmation) {
+        const court = courts.find(c => c.name === conversation.parsed?.courtName || c.facilityName === conversation.parsed?.courtName)
+        if (court) {
+          conversation.step = "awaiting_confirmation"
+          conversation.parsed = {
+            ...conversation.parsed,
+            courtId: court.id,
+            facilityId: court.facilityId,
+            courtName: court.name,
+            facilityName: court.facilityName,
+            status: "awaiting_confirmation",
+          }
+          setConversation(conversationKey, conversation)
+          try {
+            const result = await callMcpTool("player.createBooking", {
+              facilityId: court.facilityId,
+              courtId: court.id,
+              startTime: `${conversation.parsed.date}T${conversation.parsed.startTime || "14:00"}:00`,
+              endTime: `${conversation.parsed.date}T${conversation.parsed.endTime || "15:00"}:00`,
+              isPublic: false,
+              maxPlayers: 1,
+              notes: `Offline booking via WhatsApp by owner. Player: ${owner.name}`,
+            }, from, owner)
+
+            const booking = await prisma.booking.findUnique({
+              where: { id: result.id },
+              include: {
+                facility: { select: { name: true, address: true, city: true, state: true } },
+                court: { select: { name: true } },
+              },
+            })
+
+            if (booking) {
+              conversation.step = "confirmed"
+              conversation.parsed.status = "confirmed"
+              setConversation(conversationKey, conversation)
+              const response = formatBookingResponse(booking)
+              addMessageToHistory(conversationKey, "assistant", response)
+              clearConversation(conversationKey)
+              await sendWhatsAppMessage(cleanFrom, response, isLid)
+              return NextResponse.json({ success: true })
+            }
+          } catch (e: any) {
+            const failMsg = `❌ Booking failed: ${e.message}. Please try again.`
+            addMessageToHistory(conversationKey, "assistant", failMsg)
+            setConversation(conversationKey, conversation)
+            await sendWhatsAppMessage(cleanFrom, failMsg, isLid)
+            return NextResponse.json({ success: false, error: e.message })
+          }
+        }
+      }
+    }
+
     // Direct confirmation: user says yes to a pending booking
     if (conversation?.step === "awaiting_confirmation" && conversation.parsed?.status === "awaiting_confirmation") {
       const confirmationWords = ["haa", "yes", "ok", "okay", "book it", "confirm", "kar do", "krdo", "book karo", "confirm karo", "sure", "k", "hai", "confirm kar do", "book kar do"]
@@ -626,8 +737,8 @@ export async function POST(req: NextRequest) {
           const result = await callMcpTool("player.createBooking", {
             facilityId: parsed.facilityId,
             courtId: parsed.courtId,
-            startTime: `${parsed.date}T${parsed.startTime}:00+05:30`,
-            endTime: `${parsed.date}T${parsed.endTime}:00+05:30`,
+            startTime: `${parsed.date}T${parsed.startTime}:00`,
+            endTime: `${parsed.date}T${parsed.endTime}:00`,
             isPublic: false,
             maxPlayers: 1,
             notes: `Offline booking via WhatsApp by owner. Player: ${owner.name}`,

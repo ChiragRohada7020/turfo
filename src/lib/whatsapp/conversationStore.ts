@@ -24,7 +24,7 @@ export interface MessageHistory {
 }
 
 export interface ConversationState {
-  step: "initial" | "awaiting_court" | "awaiting_time_clarification" | "awaiting_confirmation" | "confirmed"
+  step: "initial" | "awaiting_court" | "awaiting_time_clarification" | "awaiting_confirmation" | "awaiting_court_confirmation" | "confirmed"
   parsed: ParsedBooking
   ownerId: string
   ownerPhone: string
