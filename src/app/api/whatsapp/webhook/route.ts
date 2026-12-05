@@ -672,8 +672,12 @@ export async function POST(req: NextRequest) {
 
     // Direct confirmation: user says yes to a pending court confirmation (AI asked which court)
     if (conversation?.step === "awaiting_court_confirmation" && conversation.parsed?.courtName) {
-      const confirmationWords = ["haa", "yes", "ok", "okay", "book it", "confirm", "kar do", "krdo", "book karo", "confirm karo", "sure", "k", "hai", "confirm kar do", "book kar do"]
-      const isConfirmation = confirmationWords.some(w => messageBody.toLowerCase().includes(w))
+      const confirmationWords = ["haa", "yes", "ok", "okay", "book it", "confirm", "kar do", "krdo", "book karo", "confirm karo", "sure", "confirm kar do", "book kar do"]
+      const lowerMsg = messageBody.toLowerCase().trim()
+      const isConfirmation = confirmationWords.some(w => {
+        const regex = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')
+        return regex.test(lowerMsg)
+      })
 
       if (isConfirmation) {
         const court = courts.find(c => c.name === conversation.parsed?.courtName || c.facilityName === conversation.parsed?.courtName)
@@ -736,8 +740,12 @@ export async function POST(req: NextRequest) {
 
     // Direct confirmation: user says yes to a pending booking
     if (conversation?.step === "awaiting_confirmation" && conversation.parsed?.status === "awaiting_confirmation") {
-      const confirmationWords = ["haa", "yes", "ok", "okay", "book it", "confirm", "kar do", "krdo", "book karo", "confirm karo", "sure", "k", "hai", "confirm kar do", "book kar do"]
-      const isConfirmation = confirmationWords.some(w => messageBody.toLowerCase().includes(w))
+      const confirmationWords = ["haa", "yes", "ok", "okay", "book it", "confirm", "kar do", "krdo", "book karo", "confirm karo", "sure", "confirm kar do", "book kar do"]
+      const lowerMsg = messageBody.toLowerCase().trim()
+      const isConfirmation = confirmationWords.some(w => {
+        const regex = new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')
+        return regex.test(lowerMsg)
+      })
 
       if (isConfirmation) {
         const parsed = conversation.parsed
