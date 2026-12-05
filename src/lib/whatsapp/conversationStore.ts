@@ -15,6 +15,8 @@ export interface ParsedBooking {
   needsCourtSelection?: boolean
   availableCourts?: Array<{ id: string; name: string; facilityName: string }>
   status?: "awaiting_confirmation" | "confirmed"
+  confirmationGiven?: boolean
+  confirmationRequested?: boolean
 }
 
 export interface MessageHistory {

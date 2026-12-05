@@ -110,7 +110,7 @@ async function callMcpTool(tool: string, params: any, lid: string, owner?: any):
   }
 }
 
-async function executeAiTool(toolName: string, params: any, lid: string, courts: any[], owner: any): Promise<any> {
+async function executeAiTool(toolName: string, params: any, lid: string, courts: any[], owner: any, conversation: ConversationState | null): Promise<any> {
   switch (toolName) {
     case "get_owner_courts":
       return { courts: courts.map(c => ({ 
@@ -124,12 +124,31 @@ async function executeAiTool(toolName: string, params: any, lid: string, courts:
 
     case "check_availability": {
       const { courtId, date, startTime, endTime } = params
+      if (!date || !startTime || !endTime) {
+        return { error: "Date aur time bataiye. Example: tomorrow 2 PM to 3 PM" }
+      }
       const result = await callMcpTool("player.getAvailability", { courtId, date }, lid, owner)
       return result
     }
 
     case "create_booking": {
+      // Only allow booking after user explicitly confirms (handled by direct confirmation handler)
+      if (!conversation || !conversation.parsed?.confirmationGiven) {
+        throw new Error("Please confirm first. Say 'haa' or 'yes' to confirm the booking.")
+      }
       const { courtId, facilityId, date, startTime, endTime } = params
+      // Validate required datetime fields
+      if (!date || !startTime || !endTime) {
+        throw new Error("Date aur time bataiye. Example: tomorrow 2 PM to 3 PM")
+      }
+      const dateRegex = /^\d{4}-\d{2}-\d{2}$/
+      const timeRegex = /^\d{1,2}:\d{2}$/
+      if (!dateRegex.test(date)) {
+        throw new Error("Invalid date format. Use YYYY-MM-DD")
+      }
+      if (!timeRegex.test(startTime) || !timeRegex.test(endTime)) {
+        throw new Error("Invalid time format. Use HH:MM")
+      }
       let { playerName, playerPhone } = params
       // Auto-fill owner details if not provided (owner is making the booking)
       if (!playerName && owner.name) playerName = owner.name
@@ -216,7 +235,8 @@ Rules:
 - REPLY IN HINGLISH: "Hey! Kaise help kar sakta hoon?" "Court available hai tomorrow 6-8pm"
 - KEEP IT SHORT: Max 2-3 short lines
 - USE TOOLS: Call get_owner_courts for info, check_availability before booking, create_booking ONLY after user says yes/haa/confirm
-- After check_availability confirms slot is free, ASK: "Book kar doon?" - wait for user yes before calling create_booking
+- After check_availability confirms slot free, ALWAYS ask: "Book kar doon?" - wait for user yes before calling create_booking
+- If user only asks "konse slot available" or "what slots available" - just check availability, DO NOT book
 - Handle typos: "crkt"=cricket, "tody"=today, "bk"=book
 - If time unclear (e.g., "6 to 8" no am/pm), ask: "AM ya PM?"
 - If court unclear, list options briefly
@@ -286,7 +306,7 @@ Format: Use *bold* for key info. No long paragraphs.`
         console.log(`[WhatsApp] Executing tool: ${toolName}`, toolArgs)
         
         try {
-          const result = await executeAiTool(toolName, toolArgs, lid, courts, owner)
+          const result = await executeAiTool(toolName, toolArgs, lid, courts, owner, conversation)
           
           // Track booking progress in conversation state
           if (conversation) {
@@ -301,6 +321,7 @@ Format: Use *bold* for key info. No long paragraphs.`
                 startTime: toolArgs.startTime,
                 endTime: toolArgs.endTime,
                 status: "awaiting_confirmation",
+                confirmationRequested: false,
               }
               if (court) {
                 conversation.parsed.courtName = court.name
@@ -667,6 +688,8 @@ export async function POST(req: NextRequest) {
             status: "awaiting_confirmation",
           }
           setConversation(conversationKey, conversation)
+          conversation.parsed.confirmationGiven = true
+          setConversation(conversationKey, conversation)
           try {
             const result = await callMcpTool("player.createBooking", {
               facilityId: court.facilityId,
@@ -718,6 +741,8 @@ export async function POST(req: NextRequest) {
 
       if (isConfirmation) {
         const parsed = conversation.parsed
+        parsed.confirmationGiven = true
+        setConversation(conversationKey, conversation)
         try {
           const result = await callMcpTool("player.createBooking", {
             facilityId: parsed.facilityId,
