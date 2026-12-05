@@ -215,7 +215,8 @@ IMPORTANT: The user messaging you IS THE OWNER (${ownerName}, ${ownerPhone}).
 Rules:
 - REPLY IN HINGLISH: "Hey! Kaise help kar sakta hoon?" "Court available hai tomorrow 6-8pm"
 - KEEP IT SHORT: Max 2-3 short lines
-- USE TOOLS: Call get_owner_courts for info, check_availability before booking, create_booking to confirm
+- USE TOOLS: Call get_owner_courts for info, check_availability before booking, create_booking ONLY after user says yes/haa/confirm
+- After check_availability confirms slot is free, ASK: "Book kar doon?" - wait for user yes before calling create_booking
 - Handle typos: "crkt"=cricket, "tody"=today, "bk"=book
 - If time unclear (e.g., "6 to 8" no am/pm), ask: "AM ya PM?"
 - If court unclear, list options briefly
@@ -307,50 +308,12 @@ Format: Use *bold* for key info. No long paragraphs.`
               }
               setConversation(conversationKey, conversation)
 
-              // Directly create the booking for owner offline booking (no need to wait for user confirmation)
-              try {
-                const bookingResult = await callMcpTool("player.createBooking", {
-                  facilityId: court ? court.facilityId : toolArgs.facilityId,
-                  courtId: toolArgs.courtId,
-                  startTime: `${toolArgs.date}T${toolArgs.startTime}:00`,
-                  endTime: `${toolArgs.date}T${toolArgs.endTime}:00`,
-                  isPublic: false,
-                  maxPlayers: 1,
-                  notes: `Offline booking via WhatsApp by owner. Player: ${owner.name}`,
-                }, lid, owner)
-
-                conversation.step = "confirmed"
-                conversation.parsed = {
-                  ...conversation.parsed,
-                  status: "confirmed",
-                }
-                setConversation(conversationKey, conversation)
-
-                // Fetch the created booking to return full details
-                const bookingId = extractBookingId(bookingResult)
-                if (!bookingId) {
-                  throw new Error(`Booking created but no ID returned: ${JSON.stringify(bookingResult).slice(0, 200)}`)
-                }
-                const booking = await prisma.booking.findUnique({
-                  where: { id: bookingId },
-                  include: {
-                    facility: { select: { name: true, address: true, city: true, state: true } },
-                    court: { select: { name: true } },
-                  },
-                })
-
-                messages.push({
-                  role: "tool",
-                  tool_call_id: toolCall.id,
-                  content: JSON.stringify(booking || bookingResult)
-                })
-              } catch (createErr: any) {
-                messages.push({
-                  role: "tool",
-                  tool_call_id: toolCall.id,
-                  content: JSON.stringify({ error: createErr.message })
-                })
-              }
+              // Push availability result so AI can ask for confirmation before booking
+              messages.push({
+                role: "tool",
+                tool_call_id: toolCall.id,
+                content: JSON.stringify(result)
+              })
             }
             if (toolName === "create_booking" && result && !result.error) {
               conversation.step = "confirmed"
