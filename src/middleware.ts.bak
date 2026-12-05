@@ -116,6 +116,5 @@ export const config = {
     "/offers/:path*",
     "/admin/:path*",
     "/auth/:path*",
-    "/api/:path*",
   ],
 }

@@ -21,6 +21,7 @@ model User {
   avatarUrl       String?
   isPhoneVerified Boolean   @default(false)
   isVerified      Boolean   @default(false)
+  whatsappLid       String?   @unique
   noShowCount     Int       @default(0)
   cibilScore      Int       @default(750)
   bookingBanUntil DateTime?

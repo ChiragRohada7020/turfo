@@ -462,36 +462,10 @@ async function runTool(tool: string, params: any, req: NextRequest) {
       // Send WhatsApp to player with coupon details
       if (targetUser.phone) {
         try {
-          const { connectWhatsApp, isWhatsAppAuthenticated } = await import("@/lib/whatsapp/service")
-          await connectWhatsApp()
-          for (let i = 0; i < 20 && !isWhatsAppAuthenticated(); i++) await new Promise((r) => setTimeout(r, 1000))
-          const sock = await connectWhatsApp()
-          const jid = `${targetUser.phone.replace("+", "").replace(/\s/g, "")}@s.whatsapp.net`
-          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(code)}`
-          const caption = `🎁 *New Coupon Assigned*
-
-*Offer:* ${offer.title}
-*Code:* ${code}
-*Discount:* ${offer.discountValue}${offer.discountType === "PERCENTAGE" ? "%" : " flat"}
-*Valid till:* ${new Date(offer.validTo).toLocaleDateString("en-IN")}
-
-Use this code when booking on Strikora.
-🌐 https://strikora.in`
-          await (sock as any).sendMessage(jid, { image: { url: qrUrl }, caption })
+          // TODO: Send WhatsApp notification (disabled to avoid Baileys import in MCP route)
+          console.log("[MCP] Would send WhatsApp to:", targetUser.phone, "with code:", code)
         } catch (e) {
           console.error("[WhatsApp] Coupon assignment failed:", e)
-          try {
-            const { sendWhatsAppMessage } = await import("@/lib/whatsapp/service")
-            await sendWhatsAppMessage(targetUser.phone, `🎁 *New Coupon Assigned*
-
-*Offer:* ${offer.title}
-*Code:* ${code}
-*Discount:* ${offer.discountValue}${offer.discountType === "PERCENTAGE" ? "%" : " flat"}
-*Valid till:* ${new Date(offer.validTo).toLocaleDateString("en-IN")}
-
-Use this code when booking on Strikora.
-🌐 https://strikora.in`)
-          } catch {}
         }
       }
 

@@ -3,6 +3,7 @@ import { Boom } from "@hapi/boom"
 import { writeFileSync, existsSync, mkdirSync, rmSync } from "fs"
 import { join } from "path"
 import QRCode from "qrcode"
+import { getOnMessageCallback } from "./callbackRegistry"
 
 const WHATSAPP_SESSION_DIR = join(process.cwd(), ".whatsapp_sessions")
 
@@ -19,6 +20,15 @@ let qrCode: string | null = null
 let isAuthenticated = false
 let baileysError: string | null = null
 let pendingSaveCreds: (() => Promise<void>) | null = null
+
+function extractMessageText(msg: any): string | null {
+  if (msg.message?.conversation) return msg.message.conversation
+  if (msg.message?.extendedTextMessage?.text) return msg.message.extendedTextMessage.text
+  if (msg.message?.imageMessage?.caption) return msg.message.imageMessage.caption
+  if (msg.message?.videoMessage?.caption) return msg.message.videoMessage.caption
+  if (msg.message?.documentMessage?.caption) return msg.message.documentMessage.caption
+  return null
+}
 
 export function ensureSessionDir() {
   if (!existsSync(WHATSAPP_SESSION_DIR)) {
@@ -75,11 +85,12 @@ export async function connectWhatsApp(force = false) {
         console.log("[Baileys] WhatsApp connected")
       }
       if (connection === "close") {
-        const reason = ((lastDisconnect?.error as Boom)?.output?.statusCode as number) || "unknown"
+        const reasonCode = ((lastDisconnect?.error as Boom)?.output?.statusCode as number) || 0
+        const reasonText = DisconnectReason[reasonCode] || `code:${reasonCode}`
         isAuthenticated = false
-        console.log(`[Baileys] WhatsApp disconnected due to ${reason}`)
+        console.log(`[Baileys] WhatsApp disconnected: ${reasonText} (${reasonCode})`)
         // After pairing (515 restart required), save creds then reconnect with delay
-        if (reason !== DisconnectReason.loggedOut) {
+        if (reasonCode !== DisconnectReason.loggedOut) {
           ;(async () => {
             try {
               if (pendingSaveCreds) {
@@ -126,6 +137,27 @@ export async function connectWhatsApp(force = false) {
       }
     })
 
+    newSock.ev.on("messages.upsert", async (msgEvent) => {
+      if (msgEvent.type !== "notify") return
+      for (const msg of msgEvent.messages) {
+        if (msg.key.fromMe) continue
+        const body = extractMessageText(msg)
+        if (!body) continue
+        const from = msg.key.remoteJid
+        if (!from) continue
+        const messageId = msg.key.id || ""
+        const timestamp = Number(msg.messageTimestamp || Date.now() / 1000)
+        const callback = getOnMessageCallback()
+        if (callback) {
+          try {
+            await callback(from, body, messageId, timestamp)
+          } catch (e) {
+            console.error("[Baileys] onMessageCallback error:", e)
+          }
+        }
+      }
+    })
+
     sock = newSock
     isConnecting = false
     baileysError = null
@@ -156,14 +188,14 @@ export async function forceNewQR() {
   return connectWhatsApp(true)
 }
 
-export async function sendWhatsAppMessage(to: string, message: string): Promise<{ success: boolean; messageId?: string; error?: string }> {
+export async function sendWhatsAppMessage(to: string, message: string, isLid = false): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
     const socket = await connectWhatsApp()
     if (!isAuthenticated || !socket) {
       return { success: false, error: "WhatsApp not authenticated. Scan QR code first." }
     }
 
-    const jid = `${to.replace("+", "").replace(/\s/g, "")}@s.whatsapp.net`
+    const jid = `${to.replace("+", "").replace(/\s/g, "")}${isLid ? "@lid" : "@s.whatsapp.net"}`
     const result = await socket.sendMessage(jid, { text: message })
     return { success: true, messageId: (result as any)?.key?.id || "" }
   } catch (error: any) {
@@ -402,16 +434,44 @@ export async function verifyWhatsAppOTP(to: string, otp: string): Promise<{ type
   return { type: "success", message: "WhatsApp OTP verified successfully" }
 }
 
-// Auto-start WhatsApp so the session stays alive (persistent pm2 process).
-// Skipped during build/export to avoid hanging compilation.
+const phoneLidMap = new Map<string, string>()
+
+export function setLidForPhone(phone: string, lid: string) {
+  phoneLidMap.set(phone, lid)
+  console.log("[Baileys] LID stored for phone:", phone, "->", lid)
+}
+
+export function getLidForPhone(phone: string): string | undefined {
+  return phoneLidMap.get(phone)
+}
+
+export function clearLidForPhone(phone: string) {
+  phoneLidMap.delete(phone)
+  console.log("[Baileys] LID cleared for phone:", phone)
+}
+
+// Auto-start WhatsApp with watchdog for persistent connection
+// IMPORTANT: Use a DEDICATED phone number not used on any phone/app
+// WhatsApp Web only allows ONE active session per number
 const isBuildOrExport = /^(phase-production-build|phase-export)$/.test(process.env.NEXT_PHASE || "")
-if (typeof window === "undefined" && !isBuildOrExport) {
+const isDev = process.env.NODE_ENV === "development"
+if (typeof window === "undefined" && !isBuildOrExport && !isDev) {
+  console.log("[Baileys] Module loaded, starting auto-connect and watchdog")
+  
+  // Load message handler to forward incoming messages to webhook
+  import("./messageHandler").then(() => {
+    console.log("[Baileys] Message handler loaded")
+  }).catch((err) => {
+    console.error("[Baileys] Failed to load message handler:", err)
+  })
+
   connectWhatsApp().catch((err) => {
     baileysError = err.message
     console.error("[Baileys] auto-connect failed:", err.message)
   })
   // Watchdog: ensure WhatsApp stays connected; reconnect if dropped
   setInterval(() => {
+    console.log("[Baileys] Watchdog check: authenticated =", isWhatsAppAuthenticated(), "connecting =", isConnecting)
     if (!isWhatsAppAuthenticated() && !isConnecting) {
       console.log("[Baileys] Watchdog: not authenticated, reconnecting...")
       connectWhatsApp().catch((err) => {
