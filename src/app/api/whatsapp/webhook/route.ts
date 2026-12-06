@@ -128,7 +128,25 @@ async function executeAiTool(toolName: string, params: any, lid: string, courts:
         return { error: "Date aur time bataiye. Example: tomorrow 2 PM to 3 PM" }
       }
       const result = await callMcpTool("player.getAvailability", { courtId, date }, lid, owner)
-      return result
+
+      // Check if requested time range is within any available slot
+      const toMins = (t: string) => { const [h, m] = String(t).split(":").map(Number); return (h || 0) * 60 + (m || 0) }
+      const startMins = toMins(startTime)
+      const endMins = toMins(endTime)
+      const availableSlots = result?.slots || []
+      const isAvailable = availableSlots.some((s: any) => {
+        const sStart = toMins(s.startTime)
+        const sEnd = toMins(s.endTime)
+        return sStart <= startMins && sEnd >= endMins
+      })
+
+      return {
+        ...result,
+        available: isAvailable,
+        requestedStart: startTime,
+        requestedEnd: endTime,
+        message: isAvailable ? "Slot available" : "Slot not available",
+      }
     }
 
     case "create_booking": {
@@ -235,6 +253,7 @@ Rules:
 - REPLY IN HINGLISH: "Hey! Kaise help kar sakta hoon?" "Court available hai tomorrow 6-8pm"
 - KEEP IT SHORT: Max 2-3 short lines
 - USE TOOLS: Call get_owner_courts for info, check_availability before booking, create_booking ONLY after user says yes/haa/confirm
+- After check_availability, check available field: if false, tell user slot is NOT available and suggest other times. Do NOT book unavailable slots.
 - After check_availability confirms slot free, ALWAYS ask: "Book kar doon?" - wait for user yes before calling create_booking
 - If user only asks "konse slot available" or "what slots available" - just check availability, DO NOT book
 - Handle typos: "crkt"=cricket, "tody"=today, "bk"=book
@@ -311,6 +330,15 @@ Format: Use *bold* for key info. No long paragraphs.`
           // Track booking progress in conversation state
           if (conversation) {
             if (toolName === "check_availability" && result && !result.error) {
+              // Only set awaiting_confirmation if slot is actually available
+              if (!result.available) {
+                messages.push({
+                  role: "tool",
+                  tool_call_id: toolCall.id,
+                  content: JSON.stringify(result)
+                })
+                continue
+              }
               const court = courts.find(c => c.id === toolArgs.courtId)
               conversation.step = "awaiting_confirmation"
               // Use our correctly extracted date from user message (conversation.parsed.date),
