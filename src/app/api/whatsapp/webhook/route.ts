@@ -124,15 +124,30 @@ async function executeAiTool(toolName: string, params: any, lid: string, courts:
 
     case "check_availability": {
       const { courtId, date, startTime, endTime } = params
-      if (!date || !startTime || !endTime) {
-        return { error: "Date aur time bataiye. Example: tomorrow 2 PM to 3 PM" }
+      if (!date || !startTime) {
+        return { error: "Date aur start time bataiye. Example: tomorrow 2 PM" }
       }
+      // If no end time, ask user for duration before checking
+      if (!endTime) {
+        return {
+          available: false,
+          requestedStart: startTime,
+          requestedEnd: null,
+          missingEndTime: true,
+          message: "End time missing - ask user for duration",
+          nearestSlots: [],
+        }
+      }
+
       const result = await callMcpTool("player.getAvailability", { courtId, date }, lid, owner)
 
-      // Check if requested time range is within any available slot
       const toMins = (t: string) => { const [h, m] = String(t).split(":").map(Number); return (h || 0) * 60 + (m || 0) }
       const startMins = toMins(startTime)
-      const endMins = toMins(endTime)
+
+      // If no end time given, default to 1 hour
+      const endMins = endTime ? toMins(endTime) : startMins + 60
+      const resolvedEndTime = endTime || String(Math.floor(endMins / 60)).padStart(2, "0") + ":" + String(endMins % 60).padStart(2, "0")
+
       const availableSlots = result?.slots || []
       const isAvailable = availableSlots.some((s: any) => {
         const sStart = toMins(s.startTime)
@@ -140,11 +155,31 @@ async function executeAiTool(toolName: string, params: any, lid: string, courts:
         return sStart <= startMins && sEnd >= endMins
       })
 
+      // Find nearest available slots when requested slot is not available
+      let nearestSlots: any[] = []
+      if (!isAvailable) {
+        nearestSlots = availableSlots
+          .filter((s: any) => {
+            const sStart = toMins(s.startTime)
+            const sEnd = toMins(s.endTime)
+            return sEnd <= startMins || sStart >= endMins
+          })
+          .sort((a: any, b: any) => {
+            const aStart = toMins(a.startTime)
+            const bStart = toMins(b.startTime)
+            const aDiff = Math.abs(aStart - startMins)
+            const bDiff = Math.abs(bStart - startMins)
+            return aDiff - bDiff
+          })
+          .slice(0, 3)
+      }
+
       return {
         ...result,
         available: isAvailable,
         requestedStart: startTime,
-        requestedEnd: endTime,
+        requestedEnd: resolvedEndTime,
+        nearestSlots,
         message: isAvailable ? "Slot available" : "Slot not available",
       }
     }
