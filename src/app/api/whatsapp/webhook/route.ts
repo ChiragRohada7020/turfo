@@ -149,11 +149,25 @@ async function executeAiTool(toolName: string, params: any, lid: string, courts:
       const resolvedEndTime = endTime || String(Math.floor(endMins / 60)).padStart(2, "0") + ":" + String(endMins % 60).padStart(2, "0")
 
       const availableSlots = result?.slots || []
-      const isAvailable = availableSlots.some((s: any) => {
-        const sStart = toMins(s.startTime)
-        const sEnd = toMins(s.endTime)
-        return sStart <= startMins && sEnd >= endMins
+      const bookedSlots = result?.booked || []
+
+      // Check if requested time overlaps with any booking (correct back-to-back boundary handling)
+      const istOffsetMs = 5.5 * 60 * 60 * 1000
+      const parseDate = (d: any) => (d instanceof Date ? d : new Date(d))
+      const hasOverlap = bookedSlots.some((b: any) => {
+        const bStart = parseDate(b.start)
+        const bEnd = parseDate(b.end)
+        let bStartMins = bStart.getUTCHours() * 60 + bStart.getUTCMinutes()
+        let bEndMins = bEnd.getUTCHours() * 60 + bEnd.getUTCMinutes()
+        if (bEndMins <= bStartMins) bEndMins += 24 * 60
+        if (bStartMins < startMins && startMins > 12 * 60) {
+          bStartMins += 24 * 60
+          bEndMins += 24 * 60
+        }
+        return bStartMins < endMins && bEndMins > startMins
       })
+
+      const isAvailable = !hasOverlap
 
       // Find nearest available slots when requested slot is not available
       let nearestSlots: any[] = []
